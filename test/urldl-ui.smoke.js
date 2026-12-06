@@ -215,6 +215,44 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     await win.locator('[data-testid="dl-copy-subs"]').click();
     await win.waitForFunction(() => document.querySelector('[data-testid="dl-copy-status"]')?.textContent.includes('자막 복사 실패'));
     ok(await app.evaluate(({ clipboard }) => clipboard.readText()) === '복사 시험 자막', '자막이 없으면 기존 클립보드를 보존한다');
+    // 🔎 글 속 영상 찾기(v1.0.71) — 127.0.0.1 가짜 글(1초 뒤 iframe 이 뜬다)을 실제 창으로 열어 찾는다(진짜 카페·비메오 접속 없음)
+    {
+      const http = require('http');
+      const srv = http.createServer((req, res) => {
+        res.setHeader('content-type', 'text/html; charset=utf-8');
+        if (req.url === '/page') return res.end('<h1>글</h1><script>setTimeout(()=>{const f=document.createElement("iframe");f.src="/video/123";document.body.appendChild(f)},1000)</script>');
+        if (req.url === '/empty') return res.end('<h1>영상 없음</h1>');
+        res.end('player');
+      });
+      await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+      const base = `http://127.0.0.1:${srv.address().port}`;
+      try {
+        await app.evaluate(() => { global.__embedFindExtra = /^http:\/\/127\.0\.0\.1:\d+\/video\/\d+$/; });
+        const findBtn = win.locator('[data-testid="dl-find-embed"]');
+        const fb = await findBtn.boundingBox();
+        const fhit = fb && await win.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid]')?.getAttribute('data-testid'), [fb.x + fb.width / 2, fb.y + fb.height / 2]);
+        ok(fhit === 'dl-find-embed', '「🔎 찾기」 단추가 보이고 눌린다');
+        const eq = (a, b, m) => ok(a === b, `${m} (기대 ${b} / 실제 ${a})`);
+        await win.locator('[data-testid="dl-referer"]').fill(base + '/page');
+        await win.locator('[data-testid="dl-modal"] textarea').fill('');
+        await findBtn.click();
+        await win.waitForFunction(() => /찾아 주소 칸에|실패/.test(document.querySelector('[data-testid="dl-embed-status"]')?.textContent || ''), undefined, { timeout: 30000 });
+        ok(/영상 1개를 찾아/.test(await win.locator('[data-testid="dl-embed-status"]').innerText()), '글 속 영상을 찾아 알린다');
+        eq(await win.locator('[data-testid="dl-modal"] textarea').inputValue(), base + '/video/123', '찾은 영상 주소가 주소 칸에 들어간다');
+        eq(await win.locator('[data-testid="dl-referer"]').inputValue(), base + '/page', '글 주소는 「영상이 있던 페이지」 칸에 남는다');
+        ok(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length) === 1, '찾으면 찾기 창이 저절로 닫힌다');
+        // 영상이 없는 글 → 사람이 창을 닫으면 「닫았습니다」(판정력: 아무것도 채우지 않는다)
+        await win.locator('[data-testid="dl-referer"]').fill(base + '/empty');
+        await win.locator('[data-testid="dl-modal"] textarea').fill('');
+        await findBtn.click();
+        await win.waitForFunction(() => /여는 중/.test(document.querySelector('[data-testid="dl-embed-status"]')?.textContent || ''));
+        await win.waitForTimeout(3500);
+        ok(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length) === 2, '판정력: 영상이 없으면 창이 열린 채로 기다린다');
+        await app.evaluate(({ BrowserWindow }) => { for (const w of BrowserWindow.getAllWindows()) if (/영상 찾기/.test(w.getTitle())) w.close(); });
+        await win.waitForFunction(() => /창을 닫았습니다/.test(document.querySelector('[data-testid="dl-embed-status"]')?.textContent || ''));
+        ok(await win.locator('[data-testid="dl-modal"] textarea').inputValue() === '', '창을 닫으면 주소 칸을 건드리지 않는다');
+      } finally { srv.close(); }
+    }
     const unexpected = errs.filter((e) => !e.includes('자막 복사 실패'));
     ok(unexpected.length === 0, `예상 밖 화면 오류 0건 (실제 ${unexpected.length})`);
   } finally {

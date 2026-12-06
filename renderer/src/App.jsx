@@ -842,6 +842,8 @@ export default function App() {
   const [urlOpen, setUrlOpen] = useState(false);
   const [urlBusy, setUrlBusy] = useState(false);
   const [subtitleCopyMessage, setSubtitleCopyMessage] = useState('');
+  const [embedMsg, setEmbedMsg] = useState('');           // 🔎 글 속 영상 찾기 결과(v1.0.71)
+  const [embedBusy, setEmbedBusy] = useState(false);
   const [urlProg, setUrlProg] = useState(null);
   const [mp3Prog, setMp3Prog] = useState(null);   // 📊 🎵 mp3 추출 진행(v0.9.31)
   const [sttProg, setSttProg] = useState(null);   // 📊 🎧 STT(파일 전사) 진행 패널(main 의 stt-progress)
@@ -1546,6 +1548,25 @@ export default function App() {
   async function openUrlDl(tab) {
     setDlTab(tab === 'file' ? 'file' : 'link');
     setUrlOpen(true);
+  }
+  // 🔎 글 속 영상 찾기(v1.0.71) — 「영상이 있던 페이지」 칸(비면 주소 칸 첫 줄)의 글을 창으로 열어 영상 주소를 찾는다.
+  //   찾으면 영상 주소는 주소 칸에, 글 주소는 「영상이 있던 페이지」 칸에 넣는다 — 그다음은 평소처럼 「받기」.
+  async function findEmbed() {
+    const refEl = urlRefererRef.current, txtEl = urlTextRef.current;
+    const page = String(refEl?.value || '').trim()
+      || (String(txtEl?.value || '').split(/[\n\r]+/).map((s) => s.trim()).find((s) => /^https?:\/\//i.test(s)) || '');
+    if (!page) { setEmbedMsg('영상이 있는 글 주소(카페 글 등)를 「🌐 영상이 있던 페이지」 칸에 넣고 다시 누르세요'); return; }
+    setEmbedBusy(true); setEmbedMsg('⏳ 창에서 글을 여는 중… 로그인이 필요하면 그 창에서 로그인하세요(영상을 찾으면 창이 저절로 닫힙니다)');
+    try {
+      const r = await api.dlFindEmbed({ url: page });
+      if (r?.canceled) { setEmbedMsg('영상을 찾기 전에 창을 닫았습니다'); return; }
+      if (!r?.ok) throw new Error(r?.error || '영상을 찾지 못했습니다');
+      if (txtEl) txtEl.value = r.urls.join('\n');
+      if (refEl) refEl.value = r.referer || page;
+      setEmbedMsg(`✅ 글 속 영상 ${r.urls.length}개를 찾아 주소 칸에 넣었습니다 — 「받기」를 누르세요`);
+    } catch (e) {
+      logline('영상 찾기 실패: ' + e.message); setEmbedMsg('영상 찾기 실패: ' + e.message);
+    } finally { setEmbedBusy(false); }
   }
   async function copyUrlSubtitles() {
     const urls = String(urlTextRef.current?.value || '').trim().split(/\s+/).filter(Boolean);
@@ -9247,8 +9268,10 @@ export default function App() {
                 <button data-testid="dl-playlist" disabled={urlBusy} aria-pressed={urlPlaylistAll} className={'dl-tg' + (urlPlaylistAll ? ' on' : '')} onClick={() => { setUrlPlaylistAll(!urlPlaylistAll); setUrlChannelAll(false); }}>{urlPlaylistAll ? '✓ ' : ''}📃 재생목록 전체</button>
                 <Hint>영상 주소를 넣어도 <b>그 영상의 채널 일반 영상 전체</b>를 받습니다 — 받기 전에 편수를 묻고, 채널별 폴더에, 이미 완료한 영상은 건너뜁니다.</Hint>
                 <input ref={urlRefererRef} data-testid="dl-referer" disabled={urlBusy || urlChannelAll || urlPlaylistAll} spellCheck={false}
-                  placeholder="🌐 영상이 있던 페이지 (카페 글 주소 등 · 선택)" style={{ flex: '1 1 220px', minWidth: 180, fontSize: 'var(--fs-sm)' }} />
-                <Hint>카페·블로그 안에서만 재생되는 비메오 영상용입니다. 위 칸에 <b>영상 주소</b>(https://player.vimeo.com/video/번호)를, 여기에 <b>그 영상이 있던 글 주소</b>를 넣으세요. 영상 주소는 글에서 F12 → Elements → Ctrl+F 로 <b>player.vimeo.com/video</b> 를 찾으면 나옵니다. 보통 영상은 비워 두면 됩니다.</Hint>
+                  placeholder="🌐 영상이 있던 페이지 (카페 글 주소 등 · 선택)" style={{ flex: '1 1 140px', minWidth: 120, fontSize: 'var(--fs-sm)' }} />
+                <Hint>카페·블로그 안에서만 재생되는 비메오 영상용입니다. 위 칸에 <b>영상 주소</b>(https://player.vimeo.com/video/번호)를, 여기에 <b>그 영상이 있던 글 주소</b>를 넣으세요. 영상 주소를 모르면 옆의 「🔎 찾기」를 누르세요. 보통 영상은 비워 두면 됩니다.</Hint>
+                <button className="dl-tg" data-testid="dl-find-embed" disabled={urlBusy || embedBusy || urlChannelAll || urlPlaylistAll} onClick={findEmbed}>{embedBusy ? '⏳ 찾는 중' : '🔎 찾기'}</button>
+                <Hint>글 주소(이 칸이 비면 위 주소 칸)를 새 창으로 열어 <b>글 속 영상 주소를 찾아</b> 칸에 채웁니다. 비공개 카페면 그 창에서 한 번 로그인하세요 — 로그인은 다음에도 남고, 비밀번호는 앱이 보지 않습니다. 찾으면 창이 저절로 닫힙니다.</Hint>
                 {urlStt && urlMode !== 'subtitles' && <button data-testid="dl-force" disabled={urlBusy} aria-pressed={urlForceStt} className={'dl-tg' + (urlForceStt ? ' on' : '')} onClick={() => setUrlForceStt(!urlForceStt)}>{urlForceStt ? '✓ ' : ''}🎙 자막 있어도 Whisper</button>}
                 {urlStt && <Hint>자막이 있어도 Whisper 로 전사합니다 — 자막보다 정확하지만 GPU 를 오래 씁니다.</Hint>}
               </div>
@@ -9268,6 +9291,7 @@ export default function App() {
                 <button className="ghost" onClick={() => setUrlOpen(false)}>닫기</button>
               </div>
               {subtitleCopyMessage && <p role="status" data-testid="dl-copy-status">{subtitleCopyMessage}</p>}
+              {embedMsg && <p role="status" data-testid="dl-embed-status">{embedMsg}</p>}
               {urlProg && <UrlProgress embedded prog={urlProg} onRetry={retryUrlFails} onAbort={() => { api.dlAbort(); setUrlProg((p) => p ? { ...p, phase: 'aborting' } : p); }} onClose={() => setUrlProg(null)} />}
             </div>)}
             {dlTab === 'file' && (<div className="dl-body">

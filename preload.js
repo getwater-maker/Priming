@@ -382,6 +382,7 @@ contextBridge.exposeInMainWorld('api', {
   pickMediaFiles: () => ipcRenderer.invoke('pick-media-files'),
   sttFromUrl: (a) => ipcRenderer.invoke('stt-from-url', a),
   copySubtitles: (a) => ipcRenderer.invoke('copy-subtitles', a),
+  dlFindEmbed: (a) => ipcRenderer.invoke('dl-find-embed', a),   // 🔎 글 속 영상 찾기(v1.0.71)
   readClipboardText: () => ipcRenderer.invoke('clipboard-read-text'),   // 📋 대본다운 「링크 붙여넣기」
   ytdlpStatus: () => ipcRenderer.invoke('ytdlp-status'),
   ytdlpUpdate: (args) => ipcRenderer.invoke('ytdlp-update', args),

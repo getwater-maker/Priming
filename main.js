@@ -1272,6 +1272,68 @@ ipcMain.handle('copy-subtitles', async (_e, args = {}) => {
   } finally { _dlActive--; }
 });
 
+/**
+ * 🔎 글 속 영상 찾기(v1.0.71 · 로이 2026-12-06 「카페 주소밖에 없다」) — 카페·블로그 글을 창으로 열고(로그인은 사람이 그 창에서),
+ *    프레임 주소에서 영상 주소를 찾으면 창을 닫고 돌려준다. 고르기는 `core/embed-find` 한 곳.
+ * 🔒 전용 저장 공간 `persist:dl-embed`(앱·다른 창과 쿠키를 섞지 않는다 · 로그인은 다음에도 남는다) · 권한 요청·다운로드 거절 ·
+ *    페이지 안에서 스크립트를 돌리지 않는다(프레임 주소만 읽는다) · 비밀번호는 앱이 보지 않는다.
+ */
+let _embedWin = null;
+ipcMain.handle('dl-find-embed', async (_e, args = {}) => {
+  const EF = require('./core/embed-find');
+  let page = '';
+  try { page = EF.pageUrlOf(args.url); } catch (e) { return { ok: false, error: e.message }; }
+  if (_embedWin && !_embedWin.isDestroyed()) { _embedWin.focus(); return { ok: false, error: '영상 찾기 창이 이미 열려 있습니다' }; }
+  const { session } = require('electron');
+  const ses = session.fromPartition('persist:dl-embed');
+  if (!ses.__pmEmbedInit) {
+    ses.__pmEmbedInit = true;
+    ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+    ses.on('will-download', (ev) => ev.preventDefault());
+    // 앱 이름·Electron 꼬리표만 뗀다(일부 사이트가 「지원하지 않는 브라우저」로 막는다)
+    try { ses.setUserAgent(ses.getUserAgent().replace(/\s(?:Electron|priming)\/\S+/gi, '')); } catch (_) {}
+  }
+  // 🧪 E2E 만 — 127.0.0.1 가짜 플레이어 무늬(진짜 카페·비메오에 접속하지 않게)
+  const extra = process.env.PM_UI_SMOKE && global.__embedFindExtra instanceof RegExp ? global.__embedFindExtra : null;
+  const TITLE = '🔎 영상 찾기 — 로그인이 필요하면 이 창에서 로그인하세요 · 영상을 찾으면 창이 저절로 닫힙니다';
+  const w = new BrowserWindow({
+    width: 1100, height: 820, parent: win || undefined, title: TITLE, autoHideMenuBar: true,
+    webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  _embedWin = w;
+  w.on('page-title-updated', (ev) => ev.preventDefault());
+  w.webContents.setWindowOpenHandler(({ url }) => (/^https?:/i.test(url)
+    ? { action: 'allow', overrideBrowserWindowOptions: { parent: w, autoHideMenuBar: true } }   // 로그인 팝업 등 — 같은 저장 공간
+    : { action: 'deny' }));
+  log('🔎 글 속 영상 찾기 창을 열었습니다 — 로그인이 필요하면 그 창에서 하세요');
+  return await new Promise((resolve) => {
+    let done = false, found = [], foundScans = 0;
+    const finish = (r) => {
+      if (done) return;
+      done = true; clearInterval(timer); clearTimeout(limit);
+      _embedWin = null;
+      try { if (!w.isDestroyed()) w.destroy(); } catch (_) {}
+      resolve(r);
+    };
+    const scan = () => {
+      if (done || w.isDestroyed()) return;
+      let urls = [];
+      try { urls = w.webContents.mainFrame.framesInSubtree.map((f) => f.url); } catch (_) {}
+      const now = EF.pickEmbeds(urls, extra);
+      if (!now.length) return;
+      found = [...new Set([...found, ...now])];
+      // 한 번 더 둘러본다 — 늦게 뜨는 두 번째 영상도 함께 담는다
+      if (++foundScans < 2) return;
+      log(`🔎 글 속 영상 ${found.length}개를 찾았습니다`);
+      finish({ ok: true, urls: found, referer: page });
+    };
+    const timer = setInterval(scan, 1500);
+    const limit = setTimeout(() => finish({ ok: false, error: '10분 안에 영상을 찾지 못했습니다 — 글에 영상이 있는지, 로그인했는지 확인하세요(영상을 한 번 재생하면 찾기 쉽습니다)' }), 10 * 60 * 1000);
+    w.on('closed', () => finish(found.length ? { ok: true, urls: found, referer: page } : { ok: false, canceled: true }));
+    w.loadURL(page).catch(() => {});   // 로그인 화면으로 넘어가는 등 실패처럼 보여도 창은 그대로 둔다
+  });
+});
+
 ipcMain.handle('ytdlp-update', async (_e, args = {}) => {
   if (_dlActive > 0) return { ok: false, error: '다운로드가 끝난 뒤 업데이트하세요' };
   const MD = require('./core/media-download');
