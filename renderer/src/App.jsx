@@ -895,6 +895,7 @@ export default function App() {
   const [fileStt, setFileStt] = useState(true);          // 📂 내 파일 → STT 전사
   const [urlChannelAll, setUrlChannelAll] = useState(false); // 채널 /videos 전체를 기존 단일영상 경로로 순회
   const urlTextRef = useRef(null);                       // 비제어 — 글자마다 재렌더하지 않는다(v0.3.9)
+  const urlRefererRef = useRef(null);                    // 🌐 「영상이 있던 페이지」(카페 안 비메오 등 · v1.0.70) — 비제어
   const [tsData, setTsData] = useState(null);    // { text, total, warns } — 열 때 계산
   const tsRef = useRef(null);                    // 편집 가능한 textarea (복사는 여기서 읽는다)
   const [impOpen, setImpOpen] = useState(false);
@@ -1556,7 +1557,7 @@ export default function App() {
     }
     setUrlBusy(true); setSubtitleCopyMessage('⏳ 자막 가져오는 중…');
     try {
-      const r = await api.copySubtitles({ url: urls[0], subtitleLanguage: urlSubtitleLanguage, subtitleTrack: urlSubtitleTrack });
+      const r = await api.copySubtitles({ url: urls[0], subtitleLanguage: urlSubtitleLanguage, subtitleTrack: urlSubtitleTrack, referer: String(urlRefererRef.current?.value || '').trim() });
       if (!r?.ok) throw new Error(r?.error || '자막 복사에 실패했습니다');
       setSubtitleCopyMessage(`✅ 자막 ${r.chars.toLocaleString()}자 복사 완료 — 붙여넣기(Ctrl+V) 하세요`);
     } catch (e) {
@@ -1604,6 +1605,7 @@ export default function App() {
     setStatus(urlChannelAll ? '📺 채널 영상 목록 확인 중…' : `🔗 ${urls.length}개 받는 중…`);
     try {
       const r = await api.sttFromUrl({ urls, mode: urlMode, stt: urlStt, forceStt: urlStt && urlForceStt, channel: urlChannelAll, playlist: urlPlaylistAll,
+        referer: String(urlRefererRef.current?.value || '').trim(),
         audioFormat: urlAudioFormat, quality: urlQuality, saveSubs: urlSaveSubs, subtitleFormat: urlSubtitleFormat,
         subtitleLanguage: urlSubtitleLanguage, subtitleTrack: urlSubtitleTrack, presetName: presetName || null });
       if (!r || r.canceled) { setStatus('취소'); return; }
@@ -9244,6 +9246,9 @@ export default function App() {
                 <button data-testid="dl-channel" disabled={urlBusy} aria-pressed={urlChannelAll} className={'dl-tg' + (urlChannelAll ? ' on' : '')} onClick={() => { setUrlChannelAll(!urlChannelAll); setUrlPlaylistAll(false); }}>{urlChannelAll ? '✓ ' : ''}📺 유튜브 채널 전체</button>
                 <button data-testid="dl-playlist" disabled={urlBusy} aria-pressed={urlPlaylistAll} className={'dl-tg' + (urlPlaylistAll ? ' on' : '')} onClick={() => { setUrlPlaylistAll(!urlPlaylistAll); setUrlChannelAll(false); }}>{urlPlaylistAll ? '✓ ' : ''}📃 재생목록 전체</button>
                 <Hint>영상 주소를 넣어도 <b>그 영상의 채널 일반 영상 전체</b>를 받습니다 — 받기 전에 편수를 묻고, 채널별 폴더에, 이미 완료한 영상은 건너뜁니다.</Hint>
+                <input ref={urlRefererRef} data-testid="dl-referer" disabled={urlBusy || urlChannelAll || urlPlaylistAll} spellCheck={false}
+                  placeholder="🌐 영상이 있던 페이지 (카페 글 주소 등 · 선택)" style={{ flex: '1 1 220px', minWidth: 180, fontSize: 'var(--fs-sm)' }} />
+                <Hint>카페·블로그 안에서만 재생되는 비메오 영상용입니다. 위 칸에 <b>영상 주소</b>(https://player.vimeo.com/video/번호)를, 여기에 <b>그 영상이 있던 글 주소</b>를 넣으세요. 영상 주소는 글에서 F12 → Elements → Ctrl+F 로 <b>player.vimeo.com/video</b> 를 찾으면 나옵니다. 보통 영상은 비워 두면 됩니다.</Hint>
                 {urlStt && urlMode !== 'subtitles' && <button data-testid="dl-force" disabled={urlBusy} aria-pressed={urlForceStt} className={'dl-tg' + (urlForceStt ? ' on' : '')} onClick={() => setUrlForceStt(!urlForceStt)}>{urlForceStt ? '✓ ' : ''}🎙 자막 있어도 Whisper</button>}
                 {urlStt && <Hint>자막이 있어도 Whisper 로 전사합니다 — 자막보다 정확하지만 GPU 를 오래 씁니다.</Hint>}
               </div>

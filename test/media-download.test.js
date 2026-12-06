@@ -144,6 +144,27 @@ console.log('\n[4-c] 비메오 주소 — 🔴 로그인 요구를 플레이어 
     '판정 함수가 로그인 요구만 잡는다');
 }
 
+console.log('\n[4-d] 🌐 「영상이 있던 페이지」(referer · v1.0.70) — 카페 안에서만 재생되는 비메오');
+{
+  eq(MD.normalizeReferer('https://cafe.naver.com/f-e/cafes/31807152/articles/362?boardtype=L&menuid=25'), 'https://cafe.naver.com/',
+    '🔑 주소의 앞부분(origin)만 보낸다 — 글 번호·검색어는 싣지 않는다');
+  eq(MD.normalizeReferer('  '), '', '비우면 보내지 않는다(보통 영상은 예전과 같다)');
+  let bad = null; try { MD.normalizeReferer('cafe.naver.com/abc'); } catch (e) { bad = e.message; }
+  ok(bad && /영상이 있던 페이지/.test(bad), '판정력: http 로 시작하지 않으면 거절하고 사람 말로 알린다');
+  bad = null; try { MD.normalizeReferer('file:///C:/x.html'); } catch (e) { bad = e.message; }
+  ok(!!bad, 'http·https 밖은 거절');
+  const a1 = MD.buildDownloadArgs('https://player.vimeo.com/video/1252799228', { outDir: 'C:/t', mode: 'video', referer: 'https://cafe.naver.com/' });
+  const ri = a1.indexOf('--referer');
+  ok(ri >= 0 && a1[ri + 1] === 'https://cafe.naver.com/' && a1[a1.length - 1] === 'https://player.vimeo.com/video/1252799228', '받기 인자에 --referer 가 실리고 주소는 맨 끝');
+  ok(!MD.buildDownloadArgs('https://youtu.be/x', { outDir: 'C:/t', mode: 'video' }).includes('--referer'), '판정력: 값이 없으면 --referer 를 싣지 않는다');
+  // 실측 stderr(2026-12-06) 그대로
+  const EMBED = 'ERROR: [vimeo] 1252799228: Cannot download embed-only video without embedding URL. Please call yt-dlp with the URL of the page that embeds this video.';
+  ok(/영상이 있던 페이지/.test(MD._explain(EMBED)), 'embed-only 오류 → 「영상이 있던 페이지」 칸을 쓰라고 안내');
+  ok(/카페·블로그 글 주소로는/.test(MD._explain('ERROR: Unsupported URL: https://cafe.naver.com/f-e/cafes/1/articles/2', 'https://cafe.naver.com/f-e/cafes/1/articles/2')),
+    '카페 글 주소를 그대로 넣으면 영상 주소를 따로 넣으라고 안내');
+  ok(/지원하지 않는 주소/.test(MD._explain('ERROR: Unsupported URL: https://example.com/x', 'https://example.com/x')), '판정력: 다른 사이트는 예전 문구 그대로');
+}
+
 console.log('\n[5] 실패 문구 — 무엇을 해야 하는지 알려준다');
 {
   { const m = MD._explain('ERROR: unable to download video data: HTTP Error 403: Forbidden');
@@ -251,7 +272,7 @@ console.log('\n[6] 배선 — 한쪽만 고쳐져 갈라지지 않는지 원문�
   ok(/MD\.listChannelVideos\(channelUrl,/.test(main), '채널 모드가 전체 영상 목록을 먼저 펼친다');
   ok(/filenameWithId: !!job\.idName, mediaId:/.test(main) && /outDir: channelDir, idName: true \}/.test(main), '채널 파일명에 영상 ID를 붙여 중복을 판별한다(채널 항목 = idName · 다시 받기도 이어받음)');
   // 🔴 2026-09-23 실사고: 단일 URL 에도 mediaId 를 넘겨 파일명에 없는 [ID] 로 찾다가 「받은 파일이 없습니다」로 전부 실패
-  ok(/mediaId: job\.idName \? \(job\.id \|\| info\.id\) : ''/.test(main) && /jobs\.push\(\{ url, id: '', title: '', outDir \}\)/.test(main), '🔴 단일 URL 은 mediaId 를 넘기지 않는다(받은 파일을 못 찾는다 · 단일 항목엔 idName 없음)');
+  ok(/mediaId: job\.idName \? \(job\.id \|\| info\.id\) : ''/.test(main) && /jobs\.push\(\{ url, id: '', title: '', outDir(?:, referer)? \}\)/.test(main), '🔴 단일 URL 은 mediaId 를 넘기지 않는다(받은 파일을 못 찾는다 · 단일 항목엔 idName 없음)');
   ok(/win\.webContents\.send\('urldl-progress'/.test(main) && /onUrldlProgress:/.test(pre), '📊 진행 상황을 화면으로 보낸다');
   ok(/onProgress: \(p\) => \{ prog\.dl\.pct/.test(main), '다운로드 퍼센트를 진행 패널에 싣는다');
   ok(/onChunk:/.test(main) && /opts\.onChunk/.test(main), '전사 청크 진행을 진행 패널에 싣는다');
@@ -444,6 +465,25 @@ console.log('\n[6] 배선 — 한쪽만 고쳐져 갈라지지 않는지 원문�
   ok(rp.video && fs.existsSync(rp.video), '.part: 영상은 그대로 받았다');
   ok(!fs.readdirSync(pp).some((f) => /^T\.f399\.mp4\.part$/.test(f)), '.part: 이번에 생긴 조각은 지웠다');
   ok(fs.existsSync(path.join(pp, 'Other.f137.mp4.part')), '판정력: 이번 받기가 만들지 않은 .part 는 건드리지 않는다');
+  // 🌐 referer 가 정보 확인(probe)·받기 둘 다에 실리는지 — 가짜 yt-dlp 는 --referer 가 없으면 실측과 같은 embed-only 오류를 낸다
+  {
+    const rf = path.join(T, 'ref'); fs.mkdirSync(rf, { recursive: true });
+    const fakeR = path.join(T, 'fake-referer.js');
+    fs.writeFileSync(fakeR, [
+      "const fs = require('fs'); const a = process.argv.slice(2);",
+      "const ri = a.indexOf('--referer');",
+      "if (ri < 0 || a[ri + 1] !== 'https://cafe.naver.com/') { process.stderr.write('ERROR: [vimeo] 9: Cannot download embed-only video without embedding URL. Please call yt-dlp with the URL of the page that embeds this video.\\n'); process.exit(1); }",
+      "if (a.includes('--dump-single-json')) { process.stdout.write(JSON.stringify({ id: '9', title: 'V', duration: 3 }) + '\\n'); process.exit(0); }",
+      "const o = a[a.indexOf('-o') + 1].replace('%(title)s', 'V').replace('%(ext)s', 'mp4'); fs.writeFileSync(o, 'video'); process.exit(0);",
+    ].join('\n'));
+    const toolR = { cmd: process.execPath, args: [fakeR] };
+    let e0 = null; try { await MD.probeSmart('https://player.vimeo.com/video/9', { tool: toolR }); } catch (e) { e0 = e; }
+    ok(e0 && /영상이 있던 페이지/.test(e0.message), '판정력: 칸이 비면 embed-only 로 막히고 안내 문구가 나온다');
+    const pr = await MD.probeSmart('https://player.vimeo.com/video/9', { tool: toolR, referer: MD.normalizeReferer('https://cafe.naver.com/f-e/cafes/1/articles/2') });
+    ok(pr.info && pr.info.title === 'V', '칸에 카페 글 주소를 넣으면 정보 확인이 된다');
+    const rr = await MD.download(pr.url, { tool: toolR, outDir: rf, mode: 'video', referer: 'https://cafe.naver.com/' });
+    ok(rr.video && fs.existsSync(rr.video), '받기에도 referer 가 실려 영상을 받는다');
+  }
   try { fs.rmSync(T, { recursive: true, force: true }); } catch (_) {}
   console.log(`\n결과: ${pass} 통과 / ${fail} 실패\n`);
   process.exit(fail ? 1 : 0);

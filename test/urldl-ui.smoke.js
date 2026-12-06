@@ -166,6 +166,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
       ipcMain.removeHandler('stt-from-url');
       ipcMain.handle('stt-from-url', (_e, args) => {
         if (args.mode !== 'subtitles' || args.subtitleFormat !== 'txt' || args.subtitleLanguage !== 'en' || args.subtitleTrack !== 'auto') throw new Error('자막 설정 IPC 누락');
+        if (args.referer !== 'https://cafe.naver.com/f-e/cafes/1/articles/2') throw new Error('영상이 있던 페이지(referer) IPC 누락');
         BrowserWindow.getAllWindows()[0].webContents.send('urldl-progress', {
           phase: 'done', total: 1, startedAt: Date.now(), endedAt: Date.now(), doStt: false, okN: 1,
           savedSubs: 1, sub: 0, skip: 0, fail: 0, fails: [], outDir: 'C:\\test',
@@ -178,6 +179,12 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     await win.waitForSelector('[data-testid="dl-modal"]');
     await win.locator('[data-testid="dl-mode"]').selectOption('subtitles');
     await win.locator('[data-testid="dl-modal"] textarea').fill('https://www.youtube.com/watch?v=oKRJ0kiHHLw');
+    // 🌐 「영상이 있던 페이지」 칸(v1.0.70) — 보이고 실제로 눌리며, 값이 받기 IPC 로 간다
+    { const rf = win.locator('[data-testid="dl-referer"]');
+      const box = await rf.boundingBox();
+      const hit = box && await win.evaluate(([x, y]) => document.elementFromPoint(x, y)?.getAttribute('data-testid'), [box.x + box.width / 2, box.y + box.height / 2]);
+      ok(box && box.width >= 150 && hit === 'dl-referer', `「영상이 있던 페이지」 칸이 보이고 눌린다 (${box ? Math.round(box.width) : 0}px)`);
+      await rf.fill('https://cafe.naver.com/f-e/cafes/1/articles/2'); }
     await win.locator('[data-testid="dl-run"]').click();
     await win.waitForSelector('[data-testid="dl-modal"] [data-testid="urldl-progress"]');
     ok(await win.locator('[data-testid="dl-modal"]').count() === 1, '다운로드 실행 후에도 팝업을 유지한다');
@@ -189,6 +196,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
       const MD = process.getBuiltinModule('module').createRequire(app.getAppPath() + '/main.js')('./core/media-download');
       MD.fetchSubtitleText = async (_url, opts) => {
         if (opts.subtitleLanguage !== 'en' || opts.subtitleTrack !== 'auto') throw new Error('복사 설정 누락');
+        if (opts.referer !== 'https://cafe.naver.com/f-e/cafes/1/articles/2') throw new Error('자막 복사에 referer 누락');
         return { text: '복사 시험 자막', title: '시험' };
       };
       clipboard.writeText('기존 내용');

@@ -1261,6 +1261,7 @@ ipcMain.handle('copy-subtitles', async (_e, args = {}) => {
     return await withAwake('자막 복사', async () => {
       const result = await require('./core/media-download').fetchSubtitleText(String(args.url || ''), {
         subtitleLanguage: args.subtitleLanguage || 'original', subtitleTrack: args.subtitleTrack || 'any', onLog: log,
+        referer: args.referer || '',
       });
       require('electron').clipboard.writeText(result.text);
       return { ok: true, title: result.title, chars: result.text.length };
@@ -1301,6 +1302,9 @@ ipcMain.handle('stt-from-url', async (_e, args = {}) => {
   const doStt = mode !== 'subtitles' && args.stt !== false;
   const saveSubs = mode === 'subtitles' || !!args.saveSubs;
   const channelMode = !retryJobs.length && (!!args.channel || !!args.playlist);
+  // 🌐 「영상이 있던 페이지」(카페 안 비메오 등 · v1.0.70) — 값 다듬기는 MD.normalizeReferer 한 곳 · 「실패한 영상만 다시」는 항목에 실린 값을 쓴다
+  let referer = '';
+  try { referer = channelMode ? '' : MD.normalizeReferer(args.referer); } catch (e) { return { ok: false, error: e.message }; }
 
   // 저장 폴더 — ⚙ 설정 → 📁 폴더 「URL 받기」(모든 채널 공통 · 2026-10-14), 없으면 **윈도우 「다운로드」 폴더**,
   //   그마저 못 찾을 때만 그 자리에서 고르게 한다. (옛 채널별 downloadFolder 는 읽지 않는다)
@@ -1342,7 +1346,7 @@ ipcMain.handle('stt-from-url', async (_e, args = {}) => {
     prog.fail++; prog.fails.push({ idx, title: title || '', error: String(error || '').slice(0, 400) });
     if (prog.fails.length > 30) prog.fails.shift();
     // 🔁 다시 받을 항목은 잘라내지 않고 모두 기억한다(화면 목록은 30줄만 보여도)
-    if (job && job.url) prog.retry.push({ url: job.url, id: job.id || '', title: title || job.title || '', outDir: job.outDir || '', idName: !!job.idName });
+    if (job && job.url) prog.retry.push({ url: job.url, id: job.id || '', title: title || job.title || '', outDir: job.outDir || '', idName: !!job.idName, referer: job.referer || '' });
   };
   sendProg(true);
 
@@ -1386,7 +1390,7 @@ ipcMain.handle('stt-from-url', async (_e, args = {}) => {
       for (const j of retryJobs) jobs.push({ ...j, outDir: j.outDir || outDir });
       log(`🔁 실패한 영상 ${jobs.length}편만 다시 받습니다`);
     } else {
-      for (const url of urls) jobs.push({ url, id: '', title: '', outDir });
+      for (const url of urls) jobs.push({ url, id: '', title: '', outDir, referer });
     }
     if (!jobs.length) {
       if (!results.length) results.push({ url: urls[0], ok: false, error: '채널에 받을 일반 영상이 없습니다' });
@@ -1471,7 +1475,7 @@ ipcMain.handle('stt-from-url', async (_e, args = {}) => {
       try {
         // 🔑 비메오는 `vimeo.com/<번호>` 가 로그인을 요구한다 → 플레이어 주소로 한 번 더 시도한다.
         //    받을 때도 **성공한 그 주소**를 써야 한다(probe 만 바꾸면 다운로드가 또 막힌다).
-        const pr0 = await MD.probeSmart(url, { tool, abortSignal: () => _dlAbort, onLog: log, infoJsonFile, paced, _waitScale: waitScale });
+        const pr0 = await MD.probeSmart(url, { tool, abortSignal: () => _dlAbort, onLog: log, infoJsonFile, paced, _waitScale: waitScale, referer: job.referer || '' });
         const info = pr0.info;
         const dlUrl = pr0.url;
         const mmss = `${Math.floor(info.duration / 60)}분 ${Math.round(info.duration % 60)}초`;
@@ -1486,7 +1490,7 @@ ipcMain.handle('stt-from-url', async (_e, args = {}) => {
           audioFormat: args.audioFormat, quality: args.quality, subtitleTrack: args.subtitleTrack,
           subtitleLanguage: saveSubs ? MD.selectSubtitleLanguage(info, args.subtitleLanguage, args.subtitleTrack) : 'original', requireSubs: mode === 'subtitles',
           filenameWithId: !!job.idName, mediaId: job.idName ? (job.id || info.id) : '',  // ⚠ 단일 URL 은 파일명에 [ID] 가 없다 — ID 로 찾으면 받은 파일을 못 찾는다
-          ffmpegDir: ffDir, abortSignal: () => _dlAbort, onLog: log, infoJsonFile, paced, _waitScale: waitScale,
+          ffmpegDir: ffDir, abortSignal: () => _dlAbort, onLog: log, infoJsonFile, paced, _waitScale: waitScale, referer: job.referer || '',
           onProgress: (p) => { prog.dl.pct = p.pct; prog.dl.stage = p.stage; sendProg(); },
         });
         blockedRun = 0;
@@ -1552,7 +1556,7 @@ ipcMain.handle('stt-from-url', async (_e, args = {}) => {
           slots[i] = { url, ok: false, error: e.message };
           noteFail(i + 1, prog.dl.title, e.message, jobs[i]);
           // 멈춘 뒤 남은 영상도 「실패한 영상만 다시」에 함께 싣는다(실패 수에는 넣지 않음)
-          for (const rest of jobs.slice(i + 1)) prog.retry.push({ url: rest.url, id: rest.id || '', title: rest.title || '', outDir: rest.outDir || '', idName: !!rest.idName });
+          for (const rest of jobs.slice(i + 1)) prog.retry.push({ url: rest.url, id: rest.id || '', title: rest.title || '', outDir: rest.outDir || '', idName: !!rest.idName, referer: rest.referer || '' });
           sendProg(true);
           break;
         }

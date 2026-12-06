@@ -283,9 +283,25 @@ function _spawnYtRaw(tool, args, { onLine, abortSignal, timeoutMs = 30 * 60 * 10
 }
 
 /** URL 하나의 정보(제목·길이·언어·자막 유무)를 미리 읽는다 — 내려받지 않는다. */
-async function probe(url, { tool, abortSignal, onLog, infoJsonFile, paced, _waitScale } = {}) {
+/**
+ * 🌐 「영상이 있던 페이지」(referer · v1.0.70) — 카페·블로그 안에서만 재생되게 묶인 비메오 영상(embed-only)용 · 이 한 곳에서만 만든다.
+ * 🔴 실측(2026-12-06): 네이버 카페 글의 `player.vimeo.com/video/<번호>` 는 그냥 받으면 「embed-only」로 거절되고,
+ *    `--referer https://cafe.naver.com/` 를 붙이면 1440p 까지 받아진다(카페 글 주소는 로그인이 필요해 yt-dlp 가 못 연다).
+ * 🔑 보내는 값은 **주소의 앞부분(origin)만** — 브라우저도 다른 사이트로는 그만큼만 보낸다(글 번호·검색어를 밖으로 싣지 않는다).
+ */
+function normalizeReferer(value) {
+  const s = String(value || '').trim();
+  if (!s) return '';
+  let u = null;
+  try { u = new URL(s); } catch (_) {}
+  if (!u || !['http:', 'https:'].includes(u.protocol)) throw new Error('「영상이 있던 페이지」 주소가 올바르지 않습니다 (http… 로 시작하는 주소를 넣으세요)');
+  return u.origin + '/';
+}
+function refererArgs(referer) { return referer ? ['--referer', referer] : []; }
+
+async function probe(url, { tool, abortSignal, onLog, infoJsonFile, paced, _waitScale, referer } = {}) {
   const t = tool || await ensureYtDlp();
-  const a = [...(paced ? PACE_ARGS : []), '--no-playlist', '--skip-download', '--dump-single-json', url];
+  const a = [...(paced ? PACE_ARGS : []), ...refererArgs(referer), '--no-playlist', '--skip-download', '--dump-single-json', url];
   let r = await _spawnYt(t, a, { abortSignal, timeoutMs: 3 * 60 * 1000 });
   // ⏳ 정보 확인도 일시 차단(429·403)이면 기다렸다 두 번까지 다시(v0.9.116 — 예전엔 받기에만 있어 막히면 4초마다 다음 영상으로 넘어갔다)
   for (const wait of BLOCK_WAITS) {
@@ -297,7 +313,7 @@ async function probe(url, { tool, abortSignal, onLog, infoJsonFile, paced, _wait
   }
   // ⚠ 사람 말로 바꾼 메시지만 던지면 호출부가 원인을 못 가린다 → 원문을 `raw` 로 함께 준다(altUrl 판정에 쓴다).
   if (r.code !== 0) {
-    const err = new Error(_explain(r.stderr) || `정보를 읽지 못했습니다 (코드 ${r.code})`);
+    const err = new Error(_explain(r.stderr, url) || `정보를 읽지 못했습니다 (코드 ${r.code})`);
     err.raw = r.stderr;
     throw err;
   }
@@ -512,8 +528,14 @@ function altUrl(url, stderr) {
   return m ? `https://player.vimeo.com/video/${m[1]}` : null;
 }
 
-function _explain(stderr) {
+function _explain(stderr, url = '') {
   const s = String(stderr || '');
+  // 🌐 카페·블로그 안에서만 재생되는 비메오(embed-only) — 「영상이 있던 페이지」 칸으로 풀린다(v1.0.70)
+  if (/embed-only video without embedding URL/i.test(s))
+    return '이 비메오 영상은 카페·블로그 같은 특정 페이지 안에서만 재생됩니다 — 「🌐 영상이 있던 페이지」 칸에 그 페이지 주소(예: 카페 글 주소)를 넣고 다시 받으세요(넣었다면 그 주소가 맞는지 확인하세요).';
+  // 📝 네이버 카페·블로그 글 주소 자체는 로그인·끼워 넣은 창 때문에 받기 도구가 못 연다 — 영상 주소를 따로 넣게 안내
+  if (/Unsupported URL/i.test(s) && /^https?:\/\/(?:m\.)?(?:cafe|blog)\.naver\.com\//i.test(String(url || '')))
+    return '네이버 카페·블로그 글 주소로는 받을 수 없습니다 — 글 속 영상 주소(예: https://player.vimeo.com/video/번호)를 주소 칸에, 이 글 주소는 「🌐 영상이 있던 페이지」 칸에 넣으세요.';
   // ⚠ 「낡은 yt-dlp」로 단정하지 않는다(2026-10-16 — 최신판에서도 유튜브의 일시 차단으로 403 이 났다 · 낡았는지는 버전 줄 「N일 전 판」이 따로 알린다)
   if (/cookies are no longer valid|account cookies.*(invalid|rotated)|Sign in again/i.test(s))
     return '저장된 유튜브 로그인이 만료됐습니다 — 받기 창의 「🔑 유튜브 로그인」에서 다시 로그인하세요.';
@@ -597,6 +619,7 @@ function buildDownloadArgs(url, o = {}) {
   }
   if (o.ffmpegDir) args.push('--ffmpeg-location', o.ffmpegDir);
   if (o.paced) args.push(...PACE_ARGS);
+  args.push(...refererArgs(o.referer));
   // 📄 정보 확인(probe)이 남긴 정보로 받는다 — 같은 영상을 유튜브에 두 번 묻지 않는다
   if (o.infoJsonFile && fs.existsSync(o.infoJsonFile)) args.push('--load-info-json', o.infoJsonFile);
   else args.push(url);
@@ -655,7 +678,7 @@ async function download(url, o = {}) {
     r = await run(noSub);
   }
   if (r.code !== 0) {
-    const err = new Error(_explain(r.stderr) || `다운로드 실패 (코드 ${r.code})`);
+    const err = new Error(_explain(r.stderr, url) || `다운로드 실패 (코드 ${r.code})`);
     err.raw = r.stderr;
     throw err;
   }
@@ -733,7 +756,8 @@ async function fetchSubtitleText(url, o = {}) {
   const parsed = new URL(url);
   if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('영상 주소를 입력하세요');
   const tool = o.tool || await ensureYtDlp({ onLog: o.onLog });
-  const { url: resolvedUrl, info } = await probeSmart(url, { tool, abortSignal: o.abortSignal });
+  const referer = normalizeReferer(o.referer);
+  const { url: resolvedUrl, info } = await probeSmart(url, { tool, abortSignal: o.abortSignal, referer });
   if (info.isPlaylist) throw new Error('재생목록 대신 영상 한 개의 주소를 입력하세요');
   if (!(o.subtitleTrack === 'auto' ? info.hasAutoSub : o.subtitleTrack === 'manual' ? info.hasManualSub : info.hasManualSub || info.hasAutoSub)) {
     throw new Error('선택한 언어·트랙의 자막이 없습니다');
@@ -743,7 +767,7 @@ async function fetchSubtitleText(url, o = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'priming-subtitle-copy-'));
   try {
     const result = await download(resolvedUrl, { tool, outDir: dir, mode: 'subtitles', subs: true, requireSubs: true,
-      subtitleLanguage: language, subtitleTrack: o.subtitleTrack || 'any', abortSignal: o.abortSignal, onLog: o.onLog });
+      subtitleLanguage: language, subtitleTrack: o.subtitleTrack || 'any', abortSignal: o.abortSignal, onLog: o.onLog, referer });
     const text = subtitleFileToText(result.sub);
     if (!text.trim()) throw new Error('복사할 자막 내용이 없습니다');
     return { text, title: info.title, language };
@@ -757,6 +781,6 @@ module.exports = {
   vttToText, subtitleFileToText, subLangPref, pickSubFile,
   probe, probeSmart, download, fetchSubtitleText, listChannelVideos, channelUrlOfVideo,
   normalizeChannelUrl, channelEntryUrl, safeFolderName,
-  altUrl, needsVimeoPlayer, VIMEO_ID_RE,
+  altUrl, needsVimeoPlayer, VIMEO_ID_RE, normalizeReferer, refererArgs,
   setCookieProvider, _explain, isBlocked, PACE_ARGS, jsRuntimeArgs, buildDownloadArgs, vttToSrt, exportSubtitles, normalizePlaylistUrl, selectSubtitleLanguage,
 };
