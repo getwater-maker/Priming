@@ -39,6 +39,19 @@ async function get(rel) { const r = await fetch(BASE + rel + '?t=' + Date.now(),
       process.exit(1);
     }
   } catch (e) { console.log('⚠ git ls-files 실패 — 저장소에 없는 파일 확인을 건너뜁니다: ' + (e && e.message)); }
+  // 🔴 매니페스트 해시가 **커밋 안 한 수정본**으로 만들어진 파일 = 서버는 커밋된 옛 내용을 주므로 해시가 영영 안 맞는다 → 모든 PC 업데이트 보류
+  //   (2026-12-07 v1.0.71 — 다른 세션이 고치다 둔 요청서 2개). 바뀐 파일만 보는 기본 모드에서도 이것은 **전부** 본다(네트워크 없이 git 으로).
+  try {
+    const dirty = execFileSync('git', ['diff', '--name-only', '-z', 'HEAD'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter((r) => r && local.files[r]);
+    const stale = dirty.filter((r) => {
+      const b = execFileSync('git', ['show', 'HEAD:' + r], { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 });
+      return sha1(BIN.has(path.extname(r).toLowerCase()) ? b : norm(b)) !== local.files[r];
+    });
+    if (stale.length) {
+      console.log(`❌ 매니페스트가 커밋 안 한 수정본으로 만들어진 파일 ${stale.length}개 — 서버(커밋된 내용)와 해시가 달라 모든 PC 업데이트가 보류됩니다: ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ' …' : ''}\n   그 파일을 커밋하거나 gen-manifest 제외 목록에 넣고 매니페스트를 다시 만들어 발행하세요.`);
+      process.exit(1);
+    }
+  } catch (e) { console.log('⚠ 커밋 안 한 수정 확인 실패 — 건너뜁니다: ' + (e && e.message)); }
   const t0 = Date.now();
   for (;;) {
     const bad = [];
