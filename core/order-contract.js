@@ -13,7 +13,8 @@ const fs = require('fs');
 const path = require('path');
 
 const VERSION = 1;
-const DEFAULT_ROOT = 'D:\\## 아도나이로이 2.0';
+// ⛔ 2.0 은 2026-11-15 폐지 — 이 폴더는 없다(채널사업부 새 이름 규칙에 맞춘 자리 표시 · v1.0.73). 다시 쓰려면 order-config.json 의 root.
+const DEFAULT_ROOT = 'D:\\009_아도나이로이 2.0';
 const DEFAULT_OUT = 'D:\\Priming_무인제작';
 // 2.0 주문이 쓸 수 있는 엔진 — 로컬만(로이 결정 11-03 「2.0 주문의 기본은 로컬 엔진만 · 유료 호출 0」)
 const VOICE_ENGINES = ['omnivoice'];

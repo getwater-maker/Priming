@@ -20,7 +20,7 @@ let n = 0, bad = 0;
 const ok = (c, m) => { n++; if (c) console.log('  ✓ ' + m); else { bad++; console.log('  ✗ ' + m); } };
 const argOf = (k) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : null; };
 
-const FORBIDDEN = [/D:[\\/]+## 아도나이로이/i, /D:[\\/]+TTS_Model/i, /D:[\\/]+## 출판/i, /로이은행/, /adonairoy/i, /kie\.ai\/billing/i];
+const FORBIDDEN = [/D:[\\/]+## 아도나이로이/i, /D:[\\/]+009_아도나이로이/i,/D:[\\/]+TTS_Model/i, /D:[\\/]+## 출판/i, /로이은행/, /adonairoy/i, /kie\.ai\/billing/i];
 const BINARY = /\.(png|jpe?g|webp|gif|ico|ttf|otf|bin|vbin|mp3|wav)$/i;
 
 /** 판매판 매니페스트 검사 — 문제 목록(빈 배열 = 통과) · readFile(rel) → 텍스트 */

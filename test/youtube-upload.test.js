@@ -266,7 +266,7 @@ const server = http.createServer(async (req, res) => {
   ok(CH.tsChaptersOf(dto).length === 3, 'core/yt-chapters 원본 실행');
 
   console.log('\n[9] 실제 패키징 파일(있으면)');
-  const real = 'D:/## 아도나이로이/01_고전/01_로이의 고전이야기/대본/2026_09/[고전_0930] 추방당한 단테는 왜 지옥을 통과하는 신곡을 썼나.md';
+  const real = 'D:/009_아도나이로이/01_고전/01_로이의 고전이야기/대본/2026_09/[고전_0930] 추방당한 단테는 왜 지옥을 통과하는 신곡을 썼나.md';
   const rp = PK.findPackagingFile(real);
   if (rp) {
     const rm = PK.parsePackaging(fs.readFileSync(rp, 'utf8'));

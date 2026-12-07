@@ -126,7 +126,7 @@ eq(TS.tsCleanTitle('명량 (전자책)'), '명량 (전자책)', '숫자·제작�
 }
 // ── 6. 실제 롱폼 대본 — 파서 → DTO → 챕터 ───────────────────────────────
 const REAL = process.env.TS_TEST_SCRIPT
-  || 'D:/## 아도나이로이/02_역사/01_역사이야기/대본/2026_08/[역사_0820] 강화에서 밭을 갈던 철종은 33살에 죽었습니다.md';
+  || 'D:/009_아도나이로이/02_역사/01_역사이야기/대본/2026_08/[역사_0820] 강화에서 밭을 갈던 철종은 33살에 죽었습니다.md';
 if (fs.existsSync(REAL)) {
   const { parseLongformFile } = require('../core/parsers/longform-parser');
   const P = require('../core/pipeline');

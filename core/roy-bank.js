@@ -10,14 +10,14 @@
  *   - 「사실」(경험의 핵심 사실 한 줄)은 앱이 지어내지 않는다 — 비워 두고 Claude 가 은행을 읽을 때 채운다.
  * 🔑 원문 = **처음 본 Claude 초안**. 표시마다 ~/.priming-maker/roy-marks/<대본 파일명>.json 에 기억한다(작업본처럼 파일명이 열쇠).
  *   앱에서 아직 안 고친 표시의 글이 바뀌었으면(Claude 가 대본을 다시 씀) 원문도 새 초안으로 바꾼다. 앱에서 한 번이라도 고쳤으면 원문은 그대로.
- * 📁 은행 폴더 = ~/.priming-maker/roy-bank.json 의 dir(없으면 기본 `D:\## 아도나이로이\_본사\로이은행`).
+ * 📁 은행 폴더 = ~/.priming-maker/roy-bank.json 의 dir(없으면 기본 `D:\009_아도나이로이\_본사\로이은행`).
  *   폴더가 없는 PC(아내 PC 등)는 ~/.priming-maker/roy-bank-pending.jsonl 에 모아 두고 알린다(잃지 않게).
  */
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const DEFAULT_DIR = 'D:\\## 아도나이로이\\_본사\\로이은행';
+const DEFAULT_DIR = 'D:\\009_아도나이로이\\_본사\\로이은행';
 const FILES = { exp: '경험은행.jsonl', int: '해석해설은행.jsonl' };
 let _home = null;   // 테스트가 바꾼다
 // 🧪 E2E 는 PM_ROY_HOME · PM_ROY_BANK_DIR 로 로이의 진짜 은행·기억 파일을 건드리지 않는다
