@@ -51,14 +51,15 @@ function saveConfig(patch) {
 }
 function loadConfig() { const c = _readCfg(); return { dir: c.dir || '', baseUrl: c.baseUrl || '', remote: isRemote(), port: PORT }; }
 
-// qwen-design 폴더 탐색: 설정 → 앱 옆(__dirname/../qwen-design) → D:\Priming\qwen-design.
+// qwen-design 폴더 탐색: 설정 → 앱 옆(__dirname/../qwen-design) → D:\008_Priming\qwen-design → (옛 이름) D:\Priming\qwen-design.
 // venv\Scripts\python.exe 가 있는 곳을 정본으로 본다(= 최초설치.bat 로 만든 곳).
+//   v1.0.72: 로이판 폴더 이름 D:\Priming → D:\008_Priming(로이 2026-12-07) — 설치본은 앱 옆에 venv 가 없어 이 고정 경로로 찾는다.
 function resolveDir() {
   if (S.dir && _hasVenv(S.dir)) return S.dir;
   const cands = [
     _readCfgDir(),
     path.join(__dirname, '..', 'qwen-design'),
-    path.join('D:', '\\', 'Priming', 'qwen-design'),
+    'D:\\008_Priming\\qwen-design',
     'D:\\Priming\\qwen-design',
   ].filter(Boolean);
   for (const d of cands) { if (_hasVenv(d)) { S.dir = d; return d; } }

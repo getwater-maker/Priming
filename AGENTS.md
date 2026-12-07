@@ -90,7 +90,7 @@
 
 ## 실행
 ```powershell
-cd D:\Priming
+cd D:\008_Priming
 npm install   # 첫 실행 시
 npm start     # → electron .
 ```

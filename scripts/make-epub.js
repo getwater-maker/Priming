@@ -5,7 +5,7 @@
  *   자르는 위치는 **쪽수로 정해지는 책등**에 달려 있어 `--pages` 또는 `--interior <내지.pdf>`(쪽수를 읽는다)가 필요하다.
  *
  * 사용:
- *   node D:\Priming\scripts\make-epub.js <원고.md> --out <책.epub> (--interior <내지.pdf> | --pages 271) [--backup-tag R25] [--no-fonts] [--check] [--json]
+ *   node D:\008_Priming\scripts\make-epub.js <원고.md> --out <책.epub> (--interior <내지.pdf> | --pages 271) [--backup-tag R25] [--no-fonts] [--check] [--json]
  *     · --out 이 이미 있으면 같은 폴더 `_이전/<이름>_<태그>.epub` 로 먼저 옮긴다(태그 없으면 수정 시각).
  *     · --check 이면 끝에 EPUBCheck(~/.priming-maker/tools)로 규격 검증(없으면 건너뜀).
  *     · 전자책 표지 조각은 출력 폴더가 `완성` 이면 `_작업/epub/`, 아니면 출력 옆.

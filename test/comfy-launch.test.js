@@ -248,7 +248,7 @@ function stubServer() {
       const srv = http.createServer((req, rsp) => { rsp.setHeader('Content-Type', 'application/json'); rsp.end(req.url.startsWith('/queue') ? JSON.stringify(queue) : '{}'); });
       srv.listen(0, '127.0.0.1', () => res(srv));
     });
-    const L = 'C:\\x\\pythonw.exe -s "D:\\Priming\\comfy\\comfy-server.pyw"';
+    const L = 'C:\\x\\pythonw.exe -s "D:\\008_Priming\\comfy\\comfy-server.pyw"';
     chk(CL.pickKillTarget({ pid: 20, cmd: L, ppid: 10, pcmd: L }) === 10, '런처 부모가 있으면 부모(자식까지 /T)를 끈다');
     chk(CL.pickKillTarget({ pid: 20, cmd: L, ppid: 10, pcmd: 'explorer.exe' }) === 20, '부모가 런처가 아니면 그 프로세스만');
     chk(CL.pickKillTarget({ pid: 20, cmd: 'python main.py', ppid: 10, pcmd: 'cmd.exe' }) === 0, '우리 런처가 아니면 끄지 않는다(판정력)');

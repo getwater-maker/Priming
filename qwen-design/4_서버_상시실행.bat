@@ -15,9 +15,9 @@ rem  a bat left a black console window on screen for as long as the server lived
 rem  (actually happened 2026-08-05 - the "VoiceDesign server" window at boot)
 rem
 rem  Startup shortcut (Win+R -> shell:startup) must be:
-rem    Target : D:\Priming\qwen-design\venv\Scripts\pythonw.exe
+rem    Target : D:\008_Priming\qwen-design\venv\Scripts\pythonw.exe
 rem    Args   : qwen_design_server.py --host 0.0.0.0 --port 9893 --idle-timeout 600
-rem    Start in: D:\Priming\qwen-design
+rem    Start in: D:\008_Priming\qwen-design
 rem  pythonw.exe has no console at all -> nothing shows up on screen.
 rem
 rem  Logging: the server writes server.log BY ITSELF (see _log() in the py file),

@@ -2,7 +2,7 @@
 /**
  * scripts/export-member.js — 🛒 판매판 폴더로 한 방향 복사(v1.0.38 · 로이 2026-11-05 「분리 + 한 방향 복사」 · docs/판나누기-설계.md ②).
  *
- *   로이판(D:\Priming · 이 저장소)에서 **판매판 파일만** 골라 판매판 폴더(기본 D:\Priming-Member · 저장소 getwater-maker/Priming-Member)에 옮긴다.
+ *   로이판(D:\008_Priming · 이 저장소)에서 **판매판 파일만** 골라 판매판 폴더(기본 D:\Priming-Member · 저장소 getwater-maker/Priming-Member)에 옮긴다.
  *   - 고르는 기준 = `gen-manifest --edition member`(= core/edition 의 FEATURES·MEMBER_DROP) 그대로 — ⛔ 여기서 따로 고르지 않는다(두 벌 금지).
  *   - 판매판 폴더를 그 목록과 **똑같이** 맞춘다: 없는 파일은 복사, 다른 파일은 덮어쓰기, 목록에 없는 파일은 지운다(아래 KEEP 만 남긴다).
  *   - 판매판 폴더 고유 파일: update-manifest.json(판매판 매니페스트 — 회원 업데이트가 읽는다) · CLAUDE.md(docs/판매판-폴더-CLAUDE.md 를 그대로)

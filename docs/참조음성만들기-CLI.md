@@ -7,7 +7,7 @@
 ## 어디서 실행하나
 - **설치된 앱 폴더**(앱을 한 번 다시 켜면 라이트 업데이트로 들어온다 · node_modules 가 있다):
   `node "%LOCALAPPDATA%\Programs\priming\resources\app\tools\ref-voice.js" …`
-- 또는 저장소(`git pull` 뒤): `node D:\Priming\tools\ref-voice.js …`
+- 또는 저장소(`git pull` 뒤): `node D:\008_Priming\tools\ref-voice.js …`
 - 서버 주소는 앱 설정(⚙ 설정 → 🖧 TTS 서버)을 그대로 쓴다. 메인 PC 기준: 보이스디자인 9893 · OmniVoice 9881.
 - ⚠ GPU 를 쓴다(보이스디자인 · OmniVoice · Whisper) — 앱에서 만들기(TTS·로컬 이미지)를 돌리는 중이면 끝난 뒤에.
 

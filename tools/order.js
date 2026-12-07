@@ -27,7 +27,7 @@ function electronExe() {
 }
 function runElectron(args, { detach = false, quiet = false } = {}) {
   const exe = electronExe();
-  if (!exe) { process.stderr.write('electron 을 찾지 못했습니다 — D:\\Priming 에서 npm install 이 되어 있어야 합니다\n'); return Promise.resolve(64); }
+  if (!exe) { process.stderr.write('electron 을 찾지 못했습니다 — D:\\008_Priming 에서 npm install 이 되어 있어야 합니다\n'); return Promise.resolve(64); }
   const env = { ...process.env, PM_HEADLESS: '1' };
   delete env.ELECTRON_RUN_AS_NODE;
   if (detach) {

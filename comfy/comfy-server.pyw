@@ -15,7 +15,7 @@
 이 파일이 쓰이는 곳 (둘이 **같은 런처**를 쓴다 — 갈라지면 다음 사람이 엉뚱한 쪽을 고친다)
   ① 부팅 자동 실행 : `shell:startup` 의 「ComfyUI 서버 (Priming 이미지용).lnk」
        대상    : <installPath>\\standalone-env\\pythonw.exe
-       인수    : -s "D:\\Priming\\comfy\\comfy-server.pyw"
+       인수    : -s "D:\\008_Priming\\comfy\\comfy-server.pyw"
   ② 앱이 스스로 켠다 : core/comfy-launch.js 가 같은 명령을 spawn 한다.
 
 ⚠ 함정 3개 — 전부 이 저장소가 이미 한 번씩 밟은 것들이다

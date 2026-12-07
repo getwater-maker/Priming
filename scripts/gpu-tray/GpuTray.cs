@@ -231,7 +231,7 @@ static class GpuTray
     }
 
     // 🏷 프로세스 → (이름, 우리 프로그램인가) — 판 이름은 로이판 · 판매판 · 2.0판(v1.0.46 · 로이 2026-11-07)
-    //   로이판 = 설치본 `Programs\priming\Priming.exe` · 개발 실행 `D:\Priming\node_modules\electron`
+    //   로이판 = 설치본 `Programs\priming\Priming.exe` · 개발 실행 `D:\008_Priming\node_modules\electron`(폴더 이름은 보지 않는다 — `priming\node_modules\electron` 꼬리로 · v1.0.72)
     //   판매판 = `Programs\priming-member…\Priming 판매판.exe` · 데이터 `PrimingMember`
     //   2.0판  = 무인 제작(Priming `--order` · 저장 공간 `electron-order`) · `D:\## 아도나이로이 2.0\…` 의 도구(아도나이공방 · 지휘자 · 주문 돌리기)
     //   영상 굽기(ffmpeg)·업스케일은 부모 프로세스의 판을 따른다. 공용 서버(ComfyUI · 음성 · 보이스디자인)는 「우리 것」이고 누가 시켰는지는 음성·그림 줄이 말한다.
@@ -266,7 +266,7 @@ static class GpuTray
         }
         if (a.Contains("priming-member") || a.Contains("판매판") || a.Contains("primingmember")) return "판매판";
         if (a.Contains("priming-smoke")) return "로이판(시험)";
-        if (exe.Contains("\\programs\\priming\\") || a.Contains("d:\\priming\\node_modules\\electron")) return a.Contains("node_modules\\electron") ? "로이판(개발 실행)" : "로이판";
+        if (exe.Contains("\\programs\\priming\\") || a.Contains("priming\\node_modules\\electron")) return a.Contains("node_modules\\electron") ? "로이판(개발 실행)" : "로이판";
         return null;
     }
 
