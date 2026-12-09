@@ -59,8 +59,8 @@ const FEATURES = {
   gpuTemp:      { label: '🌡 GPU 온도', editions: S, owner: true, files: ['core/gpu-temp.js'] },
   // 🎓 강의 HTML 굽기(2.0 덧붙임4 ㊿ · v1.0.34) — HyperFrames 는 저장소 밖 폴더 · 관리자·개발 PC 전용
   lecture:      { label: '🎓 강의 HTML', editions: S, owner: true, files: ['core/lecture-html.js', 'core/lecture-render.js'], channels: [/^lecture-/], reply: { installed: false } },
-  // 🤖 Claude 연결(MCP · v1.0.77 · docs/기획_MCP연결_2026-12-09.md) — 1단계 읽기 전용 · 로이판만(회원판은 로이 결정 뒤)
-  mcp:          { label: '🤖 Claude 연결(MCP)', editions: S, files: ['mcp/', 'core/mcp-bridge.js'] },
+  // 🤖 Claude 연결(MCP · v1.0.77 읽기 · v1.0.78 만들기와 허락 · docs/기획_MCP연결_2026-12-09.md) — 로이판만(회원판은 로이 결정 뒤)
+  mcp:          { label: '🤖 Claude 연결(MCP)', editions: S, files: ['mcp/', 'core/mcp-bridge.js', 'core/mcp-requests.js'], channels: [/^mcp-/] },
   monitorOff:   { label: '🌙 모니터 끄기', editions: S, files: [], channels: [/^monitor-off$/] },
   qwenDesign:   { label: '🎨 보이스디자인', editions: S, files: ['core/qwen-design.js'], channels: [/qwen-design/] },
   omniServer:   { label: '🖧 메인 PC 음성 서버', editions: S, files: ['core/studio-env.js'] },

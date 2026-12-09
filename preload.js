@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld('api', {
   getGeminiImageConfig: () => ipcRenderer.invoke('get-gemini-image-config'),
   setGeminiImageConfig: (patch) => ipcRenderer.invoke('set-gemini-image-config', patch),
   openScript: (args) => ipcRenderer.invoke('open-script', args),
+  mcpSettingsGet: () => ipcRenderer.invoke('mcp-settings-get'),   // 🤖 Claude 요청 하루 상한(v1.0.78 · 화면 전용 — MCP 통로에는 없다)
+  mcpSettingsSet: (patch) => ipcRenderer.invoke('mcp-settings-set', patch),
   todayScriptsScan: () => ipcRenderer.invoke('today-scripts-scan'),   // 📅 오늘 작업할 대본(v0.9.85)
   openScriptsList: (items, opts) => ipcRenderer.invoke('open-scripts-list', { items, noPack: !!(opts && opts.noPack) }),   // 📦 noPack = 패키징 미완도 넣기(v1.0.69 · 업로드는 안 함)
   ttsBuild: (args) => ipcRenderer.invoke('tts-build', args),

@@ -2130,6 +2130,7 @@ async function _inboxOpen(list) {
     const it = q.items.find((x) => _ibKey(x.scriptPath) === _ibKey(b.scriptPath));
     if (!it) { try { IB.finishNote(b.note, IB.SUB.reject, { reason: '대본 열기 실패', detail: '로그를 보세요', rejectedAt: IB.kst() }); } catch (_) {} AUTO.lastReject = { name: path.basename(b.note), reason: '대본 열기 실패', at: IB.kst() }; continue; }
     it.inbox = true;
+    if (/^mcp-/.test(path.basename(String(b.note || '')))) it.inboxMcp = true;   // 🤖 Claude 요청으로 온 편(큐 「넣은 쪽」 표시)
     AUTO.items.set(_ibKey(b.scriptPath), { note: b.note, key: b.key, channel: b.channel, acceptedAt: IB.kst() });
     n++;
   }
@@ -2165,20 +2166,26 @@ async function _inboxResumeDoing() {
   await _inboxOpen(list);
 }
 // 새 쪽지 → 확인 → 진행중으로 옮기고 큐에 넣기(오래된 것부터)
-async function _inboxTake(notes) {
-  const IB = require('./core/inbox');
+// 쪽지 검사 재료(checkNote·checkUploadNote 의 d) — 받은 편지함과 🤖 Claude 요청(MCP)이 같이 쓴다(⛔ 두 벌 금지)
+function _inboxCheckDeps(taken = new Set()) {
   const chans = _inboxChannels(), byName = new Map(chans.map((p) => [p.name, p]));
-  let uploaded = _uploadedNames();
-  const taken = new Set(), list = [];
+  const st = { uploaded: _uploadedNames() };
   const TS = require('./core/today-scripts'), tRoot = (process.env.PM_UI_SMOKE && process.env.PM_INBOX_THUMBS) || thumbRoot();   // 🧪 시험만 임시 썸네일 폴더
   const deps = {
     channels: chans, allow: AUTO.allow,
     inQueue: (sp) => taken.has(_ibKey(sp)) || S.modes.longform.items.some((x) => _ibKey(x.scriptPath) === _ibKey(sp)),
-    isMade: (sp, p) => _scriptMade(sp, byName.get(p.name) || p, uploaded),
+    isMade: (sp, p) => _scriptMade(sp, byName.get(p.name) || p, st.uploaded),
     packStatus: (sp) => TS.packagingStatus(sp, { thumbRoot: tRoot }),
   };
-  const upList = [];
   const upDeps = { channels: chans, allow: AUTO.allow, busy: (sp) => taken.has(_ibKey(sp)) || _inboxBusy(sp), mp4Of: (sp, p) => _inboxMp4Of(sp, byName.get(p.name) || p) };
+  return { chans, byName, st, deps, upDeps };
+}
+async function _inboxTake(notes) {
+  const IB = require('./core/inbox');
+  const taken = new Set(), list = [];
+  const { byName, st: _dst, deps, upDeps } = _inboxCheckDeps(taken);
+  let uploaded = _dst.uploaded;
+  const upList = [];
   for (const n of notes) {
     const r = IB.readNote(n.file);
     if (!r.ok) { if (r.young) continue; _inboxReject(n.file, r.reason, r.detail, r.text); continue; }
@@ -2199,7 +2206,7 @@ async function _inboxTake(notes) {
     if (redo) {
       const rp = await _inboxRedoPrep(r.note.script, byName.get(c.preset.name) || c.preset);
       if (!rp.ok) { _inboxReject(n.file, rp.reason, rp.detail); continue; }
-      uploaded = _uploadedNames();   // 「지워짐」을 찍었으니 다시 읽는다
+      uploaded = _dst.uploaded = _uploadedNames();   // 「지워짐」을 찍었으니 다시 읽는다(검사 재료도 같이)
       _inboxDropIdle(r.note.script);
       log(`🔁 다시 만들기 — ${c.key} · 옛 완성물 ${rp.moved.length}개를 _구판 으로 옮김${rp.moved.length ? ' (' + rp.moved.map((m) => path.basename(m.from)).join(' · ') + ')' : ''}${rp.gone.length ? ` · 유튜브에서 지워진 영상 기록 ${rp.gone.length}개에 「지워짐」` : ''}`);
     }
@@ -2461,7 +2468,7 @@ function _mcpStatus() {
   return {
     running: true, version: ver, edition: ED.EDITION, view: WORLD.getView(), busy, abortPending: !!S.abort,
     queue: { total: items.length, running: items.filter((it) => it.status === 'running').length },
-    making, inbox,
+    making, inbox, claude: (() => { try { return { pendingApprovals: MCP_PENDING.size, budget: MR().budget(_mcpNow()) }; } catch (_) { return null; } })(),
     summary: `v${ver} 켜짐 · ${m0 ? `만드는 중: ${m0.title}` : busy ? '작업 중' : '쉬는 중'} · 큐 ${items.length}편${inbox ? (inbox.paused ? ' · ⏸ 자동 제작 멈춤' : '') : ''}`,
   };
 }
@@ -2478,7 +2485,7 @@ function _mcpQueue(a = {}) {
       title: (it.parsed && it.parsed.fileTitle) || (it.scriptPath ? path.basename(it.scriptPath).replace(/\.md$/i, '') : '대본'),
       script: it.scriptPath || null,
       channel: (it.settings && it.settings.presetName) || null,
-      status: it.status || 'idle', shown: it.id === q.activeId, source: it.inbox ? '편지함' : '로이',
+      status: it.status || 'idle', shown: it.id === q.activeId, source: it.inbox ? (it.inboxMcp ? 'Claude' : '편지함') : '로이',
       progress: c ? { sentences: f(c.sent), images: f(c.image), videos: f(c.video) } : null,
       lastRun: it.run ? { startedAt: _kstTs(it.run.startedAt), endedAt: _kstTs(it.run.endedAt), completed: !!it.run.completed } : null,
       upload: (it.upload && it.upload.state) || null,   // ⛔ 영상 주소(url)는 싣지 않는다(유튜브 값)
@@ -2499,16 +2506,220 @@ async function _mcpToday(a = {}) {
   const unpacked = items.filter((x) => !x.packaged).length;
   return { today: r.today, items, summary: `오늘(${r.today}) 작업할 대본 ${items.length}편${unpacked ? ` · 📦 패키징 미완 ${unpacked}편` : ''}${items.filter((x) => x.inQueue).length ? ` · 큐에 있음 ${items.filter((x) => x.inQueue).length}편` : ''}` };
 }
+// ── 🤖 2단계: 만들기와 허락(v1.0.78 · 로이 2026-12-09 「하루 유료 상한 10달러 · 언제든 조절」) ──
+//   실행 길 = **받은 편지함 쪽지**(`<inbox>/mcp-<요청번호>.json`) 하나 — 채널 판정·패키징·시범 채널(allowChannels)·⏸ 멈춤·「큐가 놀 때 만든다」·
+//     진행 기록이 편지함과 한 곳이다(⛔ MCP 전용 제작 길을 따로 만들지 않는다). 검사 재료도 `_inboxCheckDeps` 하나.
+//   판정·기록·하루 상한·밤·비용 어림 = core/mcp-requests 한 곳 · 허락 창 = `_mcpAsk`(앱 창과 따로 뜨는 묻는 창 · 30분 무응답 = 거절).
+//   ⛔ 하루 상한은 ⚙ 설정 화면(IPC mcp-settings-set)만 바꾼다 — MCP 통로에는 바꾸는 요청이 없다(Claude 가 스스로 올리는 길 0 · test:mcp).
+const MCP_PENDING = new Map();   // 허락 창이 떠 있는 요청 번호 → AbortController
+function MR() { return require('./core/mcp-requests'); }   // 로이판 전용 파일 — 부를 때 읽는다(판매판엔 없다)
+const _mcpNow = () => { const t = process.env.PM_UI_SMOKE && global.__mcpNowTest ? Date.parse(global.__mcpNowTest) : NaN; return Number.isFinite(t) ? t : Date.now(); };   // 🧪 시험만 시각을 바꾼다(밤 판정 · E2E 가 app.evaluate 로)
+const _mcpApprovalMs = () => { const v = process.env.PM_UI_SMOKE ? Number(global.__mcpApprovalMsTest) : NaN; return v > 0 ? v : MR().APPROVAL_MS; };
+function _mcpScriptArg(a = {}) {
+  const sp = String(a.script || '').trim();
+  if (!sp || !path.isAbsolute(sp) || !/\.md$/i.test(sp)) throw new Error('script 는 대본 .md 의 절대 경로여야 합니다');
+  if (!fs.existsSync(sp)) throw new Error('대본 파일이 없습니다: ' + sp);
+  return path.resolve(sp);
+}
+// 지금 설정대로 만들 때 남은 그림·영상·음성 → 어림 금액(단가는 core/media-cost · tts-engines 표 그대로)
+async function _mcpEstimate(sp, preset) {
+  const IB = require('./core/inbox');
+  const ao = { ...IB.autoItemOpts(preset) };
+  const EMg = require('./core/engine-migrate');
+  if (EMg.isLocalQwen(ao.imgEngine) && !feat('localQwen')) ao.imgEngine = EMg.IMG_DEFAULT;   // 실제 제작(runRotatingImages)과 같은 대체 — 무료로 잘못 세지 않게
+  const { parsed } = buildParsedForScript(sp, 'longform', preset);
+  const settings = _channelItemSettings(preset) || {};
+  const wantVid = !!ao.videoEngine && ao.videoEngine !== 'none';
+  const QM = require('./core/queue-media-count');
+  const r = await QM.countQueueMedia([{ id: 'mcp', scriptPath: sp, parsed, settings }], { wantVid, markCovered: require('./core/visual-span').markCovered, matcher: VSel.matcher, normSel: VSel.normSel, basename: (s) => path.basename(s) });
+  const c = (r.items && r.items[0]) || {};
+  const ss = []; for (const pr of parsed.projects || []) for (const s of pr.sentences || []) ss.push(s);
+  const have = await QM.existingSet(ss.map((s) => s.ttsAudioPath).filter(Boolean));
+  const ttsChars = ss.filter((s) => !(s.ttsAudioPath && have.has(s.ttsAudioPath))).reduce((n, s) => n + String(s.ttsText || s.text || '').length, 0);
+  const counts = { img: c.img || 0, vid: wantVid ? (c.vid || 0) : 0, ttsChars };
+  return { ...MR().estimate({ preset, engines: { image: ao.imgEngine, video: ao.videoEngine }, counts }), counts, engines: { image: ao.imgEngine, video: ao.videoEngine } };
+}
+// 받은 편지함 검사(checkNote · checkUploadNote) + 어림 → { ok, preset, key, est, uploads } | { ok:false, reason, detail }
+async function _mcpPlan(sp, kind, redo) {
+  const IB = require('./core/inbox');
+  const { byName, deps, upDeps } = _inboxCheckDeps();
+  if (kind === 'upload') {
+    const c = IB.checkUploadNote({ script: sp }, upDeps);
+    if (!c.ok) return { ok: false, reason: c.reason, detail: c.detail };
+    return { ok: true, preset: c.preset, key: c.key, mp4: c.mp4, est: { usd: 0, lines: [], unknown: [], paid: false }, uploads: true };
+  }
+  const c = IB.checkNote({ script: sp }, redo ? { ...deps, isMade: () => false, inQueue: (x) => _inboxBusy(x) } : deps);
+  if (!c.ok) return { ok: false, reason: c.reason, detail: c.detail };
+  const preset = byName.get(c.preset.name) || c.preset;
+  const est = await _mcpEstimate(sp, preset);
+  return { ok: true, preset, key: c.key, est, uploads: IB.autoItemOpts(preset).uploadAfter === 'on' };
+}
+function _mcpSave(rec, line) { MR().saveReq(rec); if (line) log(`🤖 Claude 요청 ${rec.id} — ${line}`); return rec; }
+function _mcpReject(rec, reason, detail) { rec.state = 'rejected'; rec.reason = reason; rec.detail = String(detail || '').slice(0, 500); rec.endedAt = MR().kstStamp(); return _mcpSave(rec, `거절(${MR().REASON_KO[reason] || reason})${detail ? ' — ' + String(detail).slice(0, 200) : ''}`); }
+// 허락(또는 무료) → 그날 몫으로 잡고 받은 편지함에 쪽지를 놓는다
+function _mcpQueueNote(rec, now = _mcpNow()) {
+  const IB = require('./core/inbox');
+  if (rec.usd > 0) { rec.charged = true; rec.chargedDay = MR().kstDay(now); }
+  const file = path.join(IB.inboxDir(), `mcp-${rec.id}.json`);
+  IB.writeJsonAtomic(file, { ver: 1, kind: rec.kind, script: rec.script, ...(rec.redo ? { redo: true } : {}), from: 'Claude(MCP)', at: IB.kst(now), mcpRequest: rec.id });
+  rec.state = 'queued'; rec.note = path.basename(file); rec.queuedAt = MR().kstStamp(now);
+  _mcpSave(rec, `받은 편지함에 넣음(${rec.kind === 'upload' ? '⬆ 업로드' : '만들기'} · ${rec.key}${rec.usd > 0 ? ` · 약 $${rec.usd} 오늘 몫에 잡음` : ' · 무료'}) — 큐가 놀 때 이어 갑니다`);
+  setTimeout(() => { _inboxTick().catch(() => {}); }, 300);
+}
+// 허락 창 — 앱 창과 따로 뜬다(30분 동안 앱 화면을 막지 않게) · 무응답 30분 = 거절
+async function _mcpAsk(rec) {
+  const ac = new AbortController();
+  MCP_PENDING.set(rec.id, ac);
+  let timedOut = false;
+  const t = setTimeout(() => { timedOut = true; ac.abort(); }, _mcpApprovalMs());
+  const b = MR().budget(_mcpNow());
+  const mins = Math.round(_mcpApprovalMs() / 60000);
+  const est = rec.estimate || {};
+  const detail = [
+    `대본: ${path.basename(rec.script)}`, `채널: ${rec.channel || '-'}`,
+    rec.kind === 'upload' ? '할 일: 이미 만든 MP4 를 유튜브에 올림(다시 만들지 않음)' : `할 일: ${rec.redo ? '고친 대본으로 다시 만들기' : '만들기'}${rec.uploads ? ' → 유튜브에 올림' : ''}`,
+    ...((est.lines || []).map((l) => `  · ${l.what} ${l.n}${l.what === '음성' ? '자' : l.what === '그림' ? '장' : '편'} — 약 $${l.usd}`)),
+    rec.usd > 0 ? `어림 합계: 약 $${rec.usd}  (오늘 잡힌 $${b.spentUsd} / 하루 상한 $${b.capUsd})` : '돈이 드는 단계 없음',
+    '', `${mins >= 1 ? mins + '분' : Math.round(_mcpApprovalMs() / 1000) + '초'} 안에 답이 없으면 거절합니다 · 요청 번호 ${rec.id}`,
+  ].join('\n');
+  try { if (win && !win.isDestroyed()) win.flashFrame(true); } catch (_) {}
+  let resp = 1;
+  try {
+    const r = await dialog.showMessageBox({ type: 'question', title: '🤖 Claude 요청 — 허락할까요?', message: `Claude 가 「${rec.key}」 ${rec.kind === 'upload' ? '업로드' : '만들기'}를 요청했습니다.`, detail, buttons: ['허락', '거절'], defaultId: 1, cancelId: 1, noLink: true, signal: ac.signal });
+    resp = r && typeof r.response === 'number' ? r.response : 1;
+  } catch (_) { resp = 1; }
+  finally { clearTimeout(t); MCP_PENDING.delete(rec.id); try { if (win && !win.isDestroyed()) win.flashFrame(false); } catch (_) {} }
+  const cur = MR().loadReq(rec.id) || rec;
+  if (cur.state !== 'approval') return;
+  if (resp !== 0) { _mcpReject(cur, timedOut ? 'timeout' : 'denied', timedOut ? `${mins >= 1 ? mins + '분' : Math.round(_mcpApprovalMs() / 1000) + '초'} 동안 답이 없었습니다` : '허락 창에서 「거절」'); return; }
+  const now = _mcpNow(), bb = MR().budget(now);
+  if (cur.usd > 0 && bb.spentUsd + cur.usd > bb.capUsd + 1e-9) { _mcpReject(cur, 'cap', `허락했지만 그 사이 하루 상한을 넘게 됐습니다 — 오늘 $${bb.spentUsd} + 이번 약 $${cur.usd} > 상한 $${bb.capUsd}`); return; }
+  cur.approvedAt = MR().kstStamp(now);
+  log(`🤖 Claude 요청 ${cur.id} — 로이가 허락했습니다`);
+  _mcpQueueNote(cur, now);
+}
+async function _mcpSubmit(kind, a = {}) {
+  if (!feat('inbox') || !AUTO.on) throw new Error('받은 편지함(자동 제작)이 켜져 있지 않아 요청을 받을 수 없습니다');
+  const sp = _mcpScriptArg(a);
+  const redo = kind === 'render' && a.redo === true;
+  const now = _mcpNow();
+  const rec = { id: MR().newId(now), kind, script: sp, redo, from: 'Claude(MCP)', createdAt: MR().kstStamp(now), state: 'checking', usd: 0 };
+  const plan = await WORLD.run('longform', () => _mcpPlan(sp, kind, redo));
+  if (!plan.ok) return _mcpView(_mcpReject(rec, 'check', `${plan.reason}${plan.detail ? ' — ' + plan.detail : ''}`));
+  Object.assign(rec, { channel: plan.preset.name, key: plan.key, usd: plan.est.usd, uploads: !!plan.uploads, estimate: { lines: plan.est.lines, unknown: plan.est.unknown, counts: plan.est.counts || null } });
+  const j = MR().judge({ kind, est: plan.est, uploads: plan.uploads, now });
+  if (j.action === 'reject') return _mcpView(_mcpReject(rec, j.reason, j.detail));
+  if (j.action === 'run') { _mcpQueueNote(rec, now); return _mcpView(rec); }
+  rec.state = 'approval'; rec.why = j.why; rec.askedAt = MR().kstStamp(now);
+  _mcpSave(rec, `허락 창을 띄웁니다(${j.why.join(' · ')})`);
+  _mcpAsk(rec).catch((e) => log('🤖 Claude 요청 허락 창 ⚠ ' + e.message));
+  return _mcpView(rec);
+}
+// 요청 하나의 지금 상태 — 쪽지가 받은 편지함의 어느 칸에 있는지로 읽는다(편지함이 정본)
+function _mcpNoteWhere(rec) {
+  if (!rec.note) return null;
+  const IB = require('./core/inbox');
+  const stem = rec.note.replace(/\.json$/i, '');
+  const dirs = [['new', IB.inboxDir()], ['doing', path.join(IB.inboxDir(), IB.SUB.doing)], ['done', path.join(IB.inboxDir(), IB.SUB.done)], ['reject', path.join(IB.inboxDir(), IB.SUB.reject)]];
+  for (const [where, d] of dirs) {
+    let names = [];
+    try { names = fs.readdirSync(d).filter((f) => f === rec.note || (f.startsWith(stem + '_') && /\.json$/i.test(f))); } catch (_) {}
+    if (names.length) { let j = {}; try { j = JSON.parse(fs.readFileSync(path.join(d, names[0]), 'utf8').replace(/^﻿/, '')) || {}; } catch (_) {} return { where, note: j }; }
+  }
+  return { where: 'gone', note: {} };
+}
+const _MCP_STATE_KO = { checking: '검사 중', approval: '허락 창에서 기다리는 중', rejected: '거절됨', expired: '만료(앱이 다시 켜짐)', queued: '받은 편지함 대기', making: '만드는 중', done: '끝', failed: '실패·거절(편지함)' };
+function _mcpView(rec0) {
+  const rec = { ...rec0 };
+  if (rec.state === 'approval' && !MCP_PENDING.has(rec.id)) { rec.state = 'expired'; rec.reason = 'expired'; try { MR().saveReq({ ...rec0, state: 'expired', reason: 'expired', endedAt: MR().kstStamp() }); } catch (_) {} }
+  const out = { requestId: rec.id, kind: rec.kind, script: rec.script ? path.basename(rec.script) : null, channel: rec.channel || null, redo: !!rec.redo, state: rec.state, createdAt: rec.createdAt, usd: rec.usd || 0, charged: !!rec.charged, uploads: !!rec.uploads, estimate: rec.estimate || null };
+  if (rec.reason) { out.reason = rec.reason; out.reasonKo = MR().REASON_KO[rec.reason] || rec.reason; }
+  if (rec.detail) out.detail = rec.detail;
+  if (rec.state === 'queued') {
+    const w = _mcpNoteWhere(rec);
+    if (w && w.where === 'new') { out.state = 'queued'; if (AUTO.paused) out.note = '⏸ 자동 제작 멈춤 — 풀면 받습니다'; }
+    else if (w && w.where === 'doing') { out.state = 'making'; if (AUTO.hold) out.note = '자동 제작 보류: ' + AUTO.hold; }
+    else if (w && w.where === 'done') { out.state = 'done'; out.result = w.note.result || '성공'; if (w.note.upload) out.upload = w.note.upload; if (w.note.uploadError) out.uploadError = w.note.uploadError; }
+    else if (w && w.where === 'reject') { out.state = 'failed'; out.reason = w.note.reason || ''; out.detail = String(w.note.detail || '').slice(0, 300); }
+    else out.state = 'queued';
+  }
+  out.stateKo = _MCP_STATE_KO[out.state] || out.state;
+  out.summary = `${out.requestId} · ${out.script || ''} · ${out.stateKo}${out.reasonKo ? ` (${out.reasonKo})` : out.reason ? ` (${out.reason})` : ''}${out.usd ? ` · 약 $${out.usd}` : ''}`;
+  return out;
+}
+async function _mcpCost(a = {}) {
+  const b = MR().budget(_mcpNow());
+  const out = { budget: b, pendingApprovals: MCP_PENDING.size };
+  let line = `오늘(${b.day}) 잡힌 $${b.spentUsd} / 하루 상한 $${b.capUsd} · 남은 $${b.remainingUsd}${b.night ? ' · 🌙 지금은 밤이라 유료 요청 거절' : ''}`;
+  if (a.script) {
+    const sp = _mcpScriptArg(a);
+    const plan = await WORLD.run('longform', () => _mcpPlan(sp, 'render', a.redo === true));
+    if (!plan.ok) { out.check = { ok: false, reason: plan.reason, detail: plan.detail }; line += ` · 「${path.basename(sp)}」 만들기 조건 미달: ${plan.reason}`; }
+    else {
+      const j = MR().judge({ kind: 'render', est: plan.est, uploads: plan.uploads, now: _mcpNow(), budget: b });
+      out.script = path.basename(sp); out.channel = plan.preset.name; out.estimate = { usd: plan.est.usd, lines: plan.est.lines, unknown: plan.est.unknown, counts: plan.est.counts, engines: plan.est.engines }; out.uploads = plan.uploads;
+      out.wouldDo = j.action === 'run' ? '바로 큐에 넣음(무료)' : j.action === 'ask' ? '앱에서 허락 창: ' + j.why.join(' · ') : '거절: ' + j.detail;
+      line += ` · 「${path.basename(sp)}」 약 $${plan.est.usd} → ${out.wouldDo}`;
+    }
+  }
+  out.summary = line;
+  return out;
+}
+async function _mcpStop(a = {}) {
+  const how = a.how === 'afterItem' ? 'afterItem' : a.how === 'now' ? 'now' : null;
+  if (!how) throw new Error('how 는 "now"(지금 바로) 또는 "afterItem"(이번 편까지만) 이어야 합니다');
+  log(`🤖 Claude 요청 — ${how === 'now' ? '■ 중단' : '⏸ 이번 편까지만'}`);
+  if (how === 'now') await WORLD.run('longform', () => IPC_FINAL.get('abort')({ sender: null }));
+  else await WORLD.run('longform', () => IPC_FINAL.get('stop-after-item')({ sender: null }, true));
+  return { ok: true, how, summary: how === 'now' ? '■ 중단을 보냈습니다(지금 단계를 마치는 대로 멈춤 · 받은 편 자동 제작도 보류)' : '⏸ 「이번 편까지만」을 예약했습니다' };
+}
+async function _mcpReload(a = {}) {
+  const sp = _mcpScriptArg(a);
+  return WORLD.run('longform', async () => {
+    const q = S.modes.longform;
+    const it = q.items.find((x) => _ibKey(x.scriptPath) === _ibKey(sp));
+    if (!it) return { reloaded: false, summary: '큐에 없는 대본입니다 — 큐에 들어갈 때 새로 읽습니다' };
+    const h = scriptHash(it.scriptPath);
+    if (it.parsed && h && h === it.parsed._srcHash) return { reloaded: false, changed: false, summary: '바뀐 곳이 없습니다(파일 해시가 같음)' };
+    if (it.status === 'running' || _jobsBusy()) return { reloaded: false, changed: true, deferred: true, summary: '작업 중이라 지금은 다시 읽지 않았습니다 — 보고 있는 대본이면 작업이 끝난 뒤 저절로 다시 읽습니다. 아니면 끝난 뒤 다시 부르세요' };
+    if (q.activeId === it.id) { await IPC_FINAL.get('reload-script')({ sender: null }); }
+    else {
+      const preset = P.getPreset((it.settings && it.settings.presetName) || null);
+      const { parsed, note } = buildParsedForScript(it.scriptPath, 'longform', preset, { force: true });
+      applyIntroFromScript(parsed, it.scriptPath, 'longform');
+      it.parsed = parsed;
+      writeWorkspace();
+      log(`🤖 Claude 요청 — 대본 다시 읽기: ${parsed.fileTitle}${note ? ' · ' + note : ''}`);
+    }
+    const pr = (it.parsed && it.parsed.projects) || [];
+    return { reloaded: true, changed: true, sentences: pr.reduce((n, p) => n + (p.sentences || []).length, 0), groups: pr.reduce((n, p) => n + (p.groups || []).length, 0), summary: `다시 읽었습니다 — ${path.basename(sp)}` };
+  });
+}
+// ⚙ 설정 → 🖧 서버 → 🤖 Claude 연결 칸(화면 전용 · ⛔ MCP 통로에는 없다)
+ipcMain.handle('mcp-settings-get', () => ({ settings: MR().loadSettings(), budget: MR().budget(_mcpNow()), pending: MCP_PENDING.size, on: !!MCP.srv }));
+ipcMain.handle('mcp-settings-set', (_e, patch = {}) => {
+  const before = MR().loadSettings().dailyCapUsd;
+  const s = MR().saveSettings({ dailyCapUsd: patch && patch.dailyCapUsd });
+  if (s.dailyCapUsd !== before) log(`🤖 Claude 요청 하루 상한 $${before} → $${s.dailyCapUsd}${s.dailyCapUsd === 0 ? ' (유료 요청 모두 거절)' : ''}`);
+  return { settings: s, budget: MR().budget(_mcpNow()) };
+});
+// 🔒 MCP 통로가 받는 요청 — 이 표가 전부다(⛔ 설정·상한을 바꾸는 요청을 넣지 않는다 · test:mcp 가 이름을 센다)
+const MCP_METHODS = {
+  status: async () => _mcpStatus(), queue: async (a) => _mcpQueue(a), today: (a) => _mcpToday(a),
+  cost: (a) => _mcpCost(a), make: (a) => _mcpSubmit('render', a), upload: (a) => _mcpSubmit('upload', a),
+  request: async (a) => { const rec = MR().loadReq(a && a.requestId); if (!rec) throw new Error('그런 요청 번호가 없습니다'); return _mcpView(rec); },
+  stop: (a) => _mcpStop(a), reload: (a) => _mcpReload(a),
+};
 async function _mcpStart() {
   if (MCP.srv || HEADLESS || !feat('mcp')) return;
   if (process.env.PM_UI_SMOKE && !process.env.PM_MCP_PIPE) return;
   const BR = require('./core/mcp-bridge');
   MCP.srv = await BR.startServer({
-    methods: { status: async () => _mcpStatus(), queue: async (a) => _mcpQueue(a), today: (a) => _mcpToday(a) },
+    methods: MCP_METHODS,
     allow: () => licOk(),
     log: (t) => logToFile(t),
   });
-  if (MCP.srv) logToFile('🤖 [MCP] Claude 연결 통로를 열었습니다(읽기 전용 · 이 PC 안에서만)');
+  if (MCP.srv) logToFile('🤖 [MCP] Claude 연결 통로를 열었습니다(이 PC 안에서만 · 돈·업로드는 허락 창)');
 }
 function _inboxStart() {
   if (!_inboxOn() || AUTO.on) return;

@@ -1,7 +1,7 @@
 'use strict';
 // node test/mcp.test.js — 🤖 Claude 연결(MCP) 1단계(v1.0.77): 통로(core/mcp-bridge) + stdio 중계(mcp/priming-mcp.js)
 //   ① 통로: 토큰이 맞아야 답한다 · 모르는 요청 · 로그인 전 거부 · 앱이 꺼지면(통로·토큰 없음) {off:true} · 닫으면 토큰 파일을 지운다
-//   ② 중계(JSON-RPC stdio · 실제 node 프로세스): initialize · tools/list(도구 6개 · 이름 앞머리 longform_ · 읽기 전용 표시) · 모르는 메서드
+//   ② 중계(JSON-RPC stdio · 실제 node 프로세스): initialize · tools/list(도구 12개 · 이름 앞머리 longform_ · 읽기 6 + 실행 6 표시) · 모르는 메서드
 //   ③ 파일 도구: logs(오늘·날짜·tail·grep·errorsOnly · log-scrub 으로 키·이메일·사용자 폴더·유튜브 제목을 가림) · script_check(빈 프롬프트·🟥 미확인) · inbox
 //   ④ 앱 도구: status·queue·today 가 통로로 간다 · 앱이 꺼지면 「꺼져 있음」만(오류 아님) · 파일 도구는 그대로 답한다
 //   ⑤ 판 나누기: FEATURES.mcp 는 로이판만 · 판매판이면 main 이 통로를 열지 않는다(소스 검사)
@@ -95,8 +95,12 @@ function relay() {
   R.note('notifications/initialized', {});
   const list = await R.rpc('tools/list', {});
   const names = list.result.tools.map((t) => t.name).sort();
-  ok(JSON.stringify(names) === JSON.stringify(['longform_inbox', 'longform_logs', 'longform_queue', 'longform_script_check', 'longform_status', 'longform_today']), '도구 6개 · 앞머리 longform_: ' + names.join(','));
-  ok(list.result.tools.every((t) => t.annotations && t.annotations.readOnlyHint === true && t.inputSchema && t.inputSchema.type === 'object' && t.description), '모두 읽기 전용 표시 · 입력 꼴 · 설명');
+  ok(JSON.stringify(names) === JSON.stringify(['longform_cost', 'longform_inbox', 'longform_logs', 'longform_make', 'longform_queue', 'longform_reload', 'longform_request', 'longform_script_check', 'longform_status', 'longform_stop', 'longform_today', 'longform_upload']), '도구 12개 · 앞머리 longform_: ' + names.join(','));
+  ok(list.result.tools.every((t) => t.annotations && t.inputSchema && t.inputSchema.type === 'object' && t.description), '모두 입력 꼴 · 설명 · 표시');
+  const RO = new Set(['longform_status', 'longform_queue', 'longform_today', 'longform_cost', 'longform_request', 'longform_script_check', 'longform_logs', 'longform_inbox']);
+  ok(list.result.tools.every((t) => t.annotations.readOnlyHint === RO.has(t.name)), '읽기 8개만 readOnlyHint · make·upload·stop·reload 는 아님');
+  ok(list.result.tools.find((t) => t.name === 'longform_upload').annotations.openWorldHint === true && list.result.tools.find((t) => t.name === 'longform_stop').annotations.destructiveHint === true, '업로드 = 밖으로 · 멈춤 = 되돌릴 수 없음 표시');
+  ok(!names.some((x) => /cap|limit|setting|budget_set|set_/i.test(x)), '⛔ 상한·설정을 바꾸는 도구가 없다');
   const nf = await R.rpc('foo/bar', {});
   ok(nf.error && nf.error.code === -32601, '모르는 메서드 = -32601');
   const ping = await R.rpc('ping', {});
@@ -195,6 +199,11 @@ function relay() {
   const iFinal = main.indexOf('const IPC_FINAL = new Map()'), iWorld = main.indexOf('WORLD.wrapHandle(ipcMain,');
   ok(iFinal > 0 && iFinal < iWorld, '처리기 표 감싸기는 다른 감싸기(세계·판·회원 확인)보다 먼저(= 맨 안쪽)');
   const mcpBlock = main.slice(main.indexOf('const MCP = { srv: null }'), main.indexOf('async function _mcpStart'));
+  const mt = main.slice(main.indexOf('const MCP_METHODS = {'), main.indexOf('async function _mcpStart'));
+  const mkeys = [...mt.matchAll(/\b([a-z]+):\s*(?:async\s*)?\(/g)].map((m) => m[1]).sort();
+  ok(JSON.stringify(mkeys) === JSON.stringify(['cost', 'make', 'queue', 'reload', 'request', 'status', 'stop', 'today', 'upload']), '⛔ 통로가 받는 요청 표 = 9개(상한·설정을 바꾸는 요청 없음): ' + mkeys.join(','));
+  ok(!/saveSettings/.test(mcpBlock.replace(/ipcMain\.handle\('mcp-settings-set'[\s\S]*?\n\}\);/, '')), '상한 저장(saveSettings)은 화면 IPC mcp-settings-set 한 곳만');
+  ok(/IB\.writeJsonAtomic\(file, \{ ver: 1, kind: rec\.kind/.test(mcpBlock) && !/_runBatch\(|_openScriptEntries\(|enqueueYtUpload\(/.test(mcpBlock), '실행 길 = 받은 편지함 쪽지 하나(⛔ MCP 전용 제작·업로드 길 없음)');
   ok(!/select-queue-item|set-mode|selectQueueItem|WORLD\.setView/.test(mcpBlock), 'MCP 다리는 화면을 옮기는 IPC 를 부르지 않는다');
   ok(!/\.url\b/.test(mcpBlock.replace(/영상 주소\(url\)/, '')), 'queue 는 업로드 영상 주소(url)를 싣지 않는다');
   const relaySrc = fs.readFileSync(path.join(ROOT, 'mcp', 'priming-mcp.js'), 'utf8');

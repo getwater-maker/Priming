@@ -1074,6 +1074,11 @@ export default function App() {
   const keyChkBtn = (id, draft, extra, tip) => <button className="ghost" style={{ flex: '0 0 auto' }} data-testid={'keychk-btn-' + id} disabled={!!(keyChk[id] && keyChk[id].busy)} title={tip || '이 키가 지금 통하는지 확인합니다(무료 조회 — 요금 없음)'} onClick={() => verifyKey(id, draft, extra)}>{keyChk[id] && keyChk[id].busy ? '⏳ 확인 중…' : '✔ 검증'}</button>;
   const [ttsSrvOpen, setTtsSrvOpen] = useState(false);   // TTS 서버 주소(OmniVoice) 설정 모달
   const [ttsSrv, setTtsSrv] = useState({ omnivoice: { baseUrl: '' } });
+  // 🤖 Claude 요청 하루 상한(v1.0.78 · ⚙ 설정 → 🖧 서버) — 바꾸면 main 이 바로 쓴다(다음 요청부터) · ⛔ MCP 로는 못 바꾼다
+  const [mcpCap, setMcpCap] = useState(null);   // { settings:{dailyCapUsd}, budget:{spentUsd,…}, pending }
+  const [mcpCapIn, setMcpCapIn] = useState('');
+  const loadMcpCap = async () => { try { const r = await api.mcpSettingsGet(); setMcpCap(r); setMcpCapIn(String(r.settings.dailyCapUsd)); } catch (_) { setMcpCap(null); } };
+  const saveMcpCap = async () => { try { const r = await api.mcpSettingsSet({ dailyCapUsd: mcpCapIn }); setMcpCap(r); setMcpCapIn(String(r.settings.dailyCapUsd)); setSettingsMsg(`🤖 Claude 요청 하루 상한 $${r.settings.dailyCapUsd} 저장`); } catch (e) { setSettingsMsg('⚠ ' + String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')); if (mcpCap) setMcpCapIn(String(mcpCap.settings.dailyCapUsd)); } };
   const [nameAsk, setNameAsk] = useState(null);          // 이름 입력 모달 { title, value, resolve } — window.prompt 대체(Electron 미지원)
 
   const logRef = useRef(null);
@@ -4532,6 +4537,7 @@ export default function App() {
   // 👤 계정(v0.9.25) — 회원 상태 · 기기 · 오류 자동 전송 · 문제 보고 · 로그아웃(토큰은 main 에만)
   const [lic, setLic] = useState(null);
   const [licReport, setLicReport] = useState('');
+  useEffect(() => { if (settingsOpen && settingsTab === 'server' && feat('mcp')) loadMcpCap(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [settingsOpen, settingsTab]);   // 🤖 Claude 요청 하루 상한
   useEffect(() => { if (settingsOpen && settingsTab === 'account') { (async () => { try { setLic(await api.licenseState()); } catch (_) {} })(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [settingsOpen, settingsTab]);
   async function sendLicReport() {
     if (!licReport.trim()) { setSettingsMsg('무슨 문제가 있었는지 한 줄 적어 주세요'); return; }
@@ -9111,6 +9117,14 @@ export default function App() {
               <Hint>입력 후 칸 밖을 클릭하거나 「찾기」로 고르면 바로 저장됩니다.</Hint>
             </div>)}
             {settingsTab === 'server' && owner && (<div data-testid="server-tab">
+              {feat('mcp') && (<div data-testid="mcp-cap-card">
+                <div className="subhead">🤖 Claude 연결</div>
+                <div className="frow" style={{ alignItems: 'center' }}><label>Claude 요청 하루 상한(달러)</label>
+                  <input data-testid="mcp-cap" type="number" min="0" step="0.5" style={{ width: 110, flex: '0 0 auto' }} value={mcpCapIn}
+                    onChange={(e) => setMcpCapIn(e.target.value)} onBlur={saveMcpCap} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+                  <span className="meta" data-testid="mcp-cap-spent" style={{ flex: '0 0 auto' }}>{mcpCap ? `오늘(${mcpCap.budget.day}) 잡힌 $${mcpCap.budget.spentUsd} · 남은 $${mcpCap.budget.remainingUsd}${mcpCap.pending ? ` · 허락 창 ${mcpCap.pending}개` : ''}` : ''}</span></div>
+                <Hint>Claude(MCP)가 요청한 만들기 중 돈이 드는 것의 하루 합계 상한입니다(KST 자정에 새로 셉니다). 0 이면 유료 요청을 모두 거절합니다. 돈이 들거나 유튜브에 올리는 요청은 이 상한 안이어도 앱에 뜨는 허락 창에서 「허락」을 눌러야 시작하고, 30분 동안 답이 없으면 거절합니다. 밤(23:00~07:00)에는 유료 요청을 받지 않습니다. 이 값은 이 화면에서만 바꿀 수 있습니다(Claude 는 읽기만 합니다).</Hint>
+              </div>)}
               {/* 🖧 판매자 전용(v0.9.92) — 옛 🎛 ComfyUI 탭 아래에 있던 음성 서버 주소 + 영상 업스케일만 옮겼다(ComfyUI·브라우저 칸은 뺐다) */}
               <div className="subhead">🖧 TTS 서버</div>
               <Hint>

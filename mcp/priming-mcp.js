@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * mcp/priming-mcp.js — 🤖 「프라이밍 롱폼」 MCP 중계(stdio · v1.0.77 · 1단계 읽기 전용 · 기획 docs/기획_MCP연결_2026-12-09.md)
+ * mcp/priming-mcp.js — 🤖 「프라이밍 롱폼」 MCP 중계(stdio · v1.0.77 읽기 · v1.0.78 만들기와 허락 · 기획 docs/기획_MCP연결_2026-12-09.md)
  *
  *   Claude Code·Claude 데스크톱이 띄운다(연결 이름 `priming-longform`). 상태를 갖지 않는다.
  *     · 파일만 읽는 도구(앱이 꺼져 있어도 답함): longform_logs · longform_script_check · longform_inbox
- *     · 앱에 묻는 도구(core/mcp-bridge 통로): longform_status · longform_queue · longform_today — 꺼져 있으면 「꺼져 있음」만 알린다(⛔ 앱을 켜지 않는다)
+ *     · 앱에 묻는 도구(core/mcp-bridge 통로): longform_status · queue · today · cost · make · upload · request · stop · reload — 꺼져 있으면 「꺼져 있음」만 알린다(⛔ 앱을 켜지 않는다)
+ *       만들기·업로드의 허락·상한·밤 판정은 앱(core/mcp-requests)이 한다 — 이 중계는 상태 없이 넘기기만 한다(⛔ 상한을 바꾸는 도구를 두지 않는다)
  *   MCP 프로토콜(JSON-RPC 2.0 · 줄 단위)은 npm SDK 없이 직접 짠다(의존성이 바뀌면 라이트 업데이트가 막힌다).
  *   ⛔ stdout 에는 JSON-RPC 만 쓴다(사람 말은 stderr) · ⛔ Claude 로 나가는 로그는 core/log-scrub 을 거친다(Claude 도 바깥 서비스).
  *   시험용 덮어쓰기: PM_MCP_PIPE · PM_MCP_TOKEN_FILE(통로) · PM_MCP_LOG_DIR(로그 폴더) · PM_UI_SMOKE+PM_INBOX_HOME(받은 편지함)
@@ -45,6 +46,42 @@ const TOOLS = [
     description: '오늘 작업할 대본: 채널마다 게시일(파일 이름의 날짜)이 오늘(KST) 이후인데 아직 만들지 않은 편, 패키징(제목·설명·태그·고정댓글·썸네일) 완료 여부와 빠진 것, 이미 큐에 있는지. 읽기만 한다.',
     inputSchema: { type: 'object', properties: { channel: { type: 'string', description: '이 채널만(채널 프리셋 이름 · 비우면 전부)' } }, additionalProperties: false },
     app: true,
+  },
+  {
+    name: 'longform_cost',
+    description: 'Claude 요청의 하루 유료 상한(달러)·오늘 잡힌 금액·남은 금액·밤 시간 여부를 읽는다. script 를 주면 그 대본을 지금 채널 설정대로 만들 때 드는 그림·영상·음성 어림 금액과, longform_make 를 부르면 어떻게 되는지(바로 / 허락 창 / 거절)도 알려 준다. 읽기만 한다 — 상한은 앱 ⚙ 설정에서 사람만 바꾼다.',
+    inputSchema: { type: 'object', properties: { script: { type: 'string', description: '대본 .md 절대 경로(선택)' }, redo: { type: 'boolean', description: '고친 대본 다시 만들기 기준으로 볼지' } }, additionalProperties: false },
+    app: true,
+  },
+  {
+    name: 'longform_make',
+    description: '대본 하나를 프라이밍 롱폼 작업큐에 넣어 만든다(받은 편지함 자동 제작과 같은 길 · 큐가 놀 때 그 채널 설정값으로). 돈이 들지 않으면 바로 넣고, 돈이 들거나(그림·영상·유료 음성) 유튜브에 올리는 채널이면 앱에 허락 창을 띄워 로이가 「허락」해야 시작한다(30분 무응답 = 거절). 밤(KST 23~07시)·하루 상한 초과·요금을 셀 수 없는 경우는 거절. 패키징이 끝나지 않았거나 이미 만든 대본도 거절(redo:true 면 고친 대본으로 다시). 곧바로 requestId 를 돌려주니 longform_request 로 상태를 본다.',
+    inputSchema: { type: 'object', properties: { script: { type: 'string', description: '대본 .md 절대 경로' }, redo: { type: 'boolean', description: '이미 만든 대본을 고친 뒤 다시 만들기(옛 완성물은 _구판 으로 옮김)' } }, required: ['script'], additionalProperties: false },
+    app: true, write: true, open: true,
+  },
+  {
+    name: 'longform_upload',
+    description: '이미 만든 MP4 를 그 채널의 유튜브에 올린다(다시 만들지 않는다). 언제나 앱 허락 창에서 로이가 「허락」해야 한다(30분 무응답 = 거절). requestId 를 돌려주니 longform_request 로 상태를 본다.',
+    inputSchema: { type: 'object', properties: { script: { type: 'string', description: '대본 .md 절대 경로' } }, required: ['script'], additionalProperties: false },
+    app: true, write: true, open: true,
+  },
+  {
+    name: 'longform_request',
+    description: 'longform_make·longform_upload 요청 하나의 지금 상태: 허락 기다림·거절(까닭)·받은 편지함 대기·만드는 중·끝(업로드 상태)·실패(까닭)와 어림 금액.',
+    inputSchema: { type: 'object', properties: { requestId: { type: 'string', description: 'longform_make·upload 가 돌려준 requestId' } }, required: ['requestId'], additionalProperties: false },
+    app: true,
+  },
+  {
+    name: 'longform_stop',
+    description: '프라이밍 롱폼 제작을 멈춘다. how="now" = 앱 머리의 ■ 중단과 같다(지금 단계를 마치는 대로 멈추고 받은 편 자동 제작도 보류) · how="afterItem" = ⏸ 이번 편까지만(만들던 대본은 끝까지).',
+    inputSchema: { type: 'object', properties: { how: { type: 'string', enum: ['now', 'afterItem'] } }, required: ['how'], additionalProperties: false },
+    app: true, write: true, destructive: true,
+  },
+  {
+    name: 'longform_reload',
+    description: '밖에서(Claude 세션 등) 고친 대본 .md 를 작업큐의 그 항목에 다시 읽힌다. 문장이 같은 그룹의 음성·그림은 이어받는다. 작업 중이면 미룬다. 큐에 없는 대본이면 아무것도 하지 않는다.',
+    inputSchema: { type: 'object', properties: { script: { type: 'string', description: '대본 .md 절대 경로' } }, required: ['script'], additionalProperties: false },
+    app: true, write: true,
   },
   {
     name: 'longform_script_check',
@@ -202,6 +239,12 @@ const RUN = {
   longform_script_check: (a) => toolScriptCheck(a),
   longform_logs: (a) => toolLogs(a),
   longform_inbox: (a) => toolInbox(a),
+  longform_cost: (a) => viaApp('cost', a),
+  longform_make: (a) => viaApp('make', a),
+  longform_upload: (a) => viaApp('upload', a),
+  longform_request: (a) => viaApp('request', a),
+  longform_stop: (a) => viaApp('stop', a),
+  longform_reload: (a) => viaApp('reload', a),
 };
 
 // ── JSON-RPC(stdio · 줄 단위) ──────────────────────────────────────────
@@ -220,11 +263,11 @@ async function handle(msg) {
         protocolVersion: PROTOCOLS.includes(want) ? want : PROTOCOLS[1],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: SERVER_NAME, title: '프라이밍 롱폼', version: appVersion() },
-        instructions: '프라이밍 롱폼(롱폼 영상 제작 앱) 읽기 전용 도구입니다. longform_status·queue·today 는 앱이 켜져 있어야 답하고, longform_logs·script_check·inbox 는 파일만 읽어 언제나 답합니다. 1단계라 만들기·업로드 같은 실행 도구는 없습니다. 시각은 모두 KST 입니다.',
+        instructions: '프라이밍 롱폼(롱폼 영상 제작 앱) 도구입니다. longform_logs·script_check·inbox 는 파일만 읽어 언제나 답하고, 나머지는 앱이 켜져 있어야 답합니다(꺼져 있으면 「꺼져 있음」 · Claude 는 앱을 켜지 않습니다). 만들기(longform_make)·업로드(longform_upload)는 받은 편지함 자동 제작과 같은 길로 들어가며, 돈이 들거나 유튜브에 올리는 요청은 앱의 허락 창에서 사람이 허락해야 시작합니다. 하루 유료 상한은 longform_cost 로 읽기만 할 수 있습니다. 요청 뒤에는 longform_request 로 상태를 봅니다. 시각은 모두 KST 입니다.',
       });
     }
     case 'ping': return isNote ? undefined : reply(id, {});
-    case 'tools/list': return reply(id, { tools: TOOLS.map(({ app, ...t }) => ({ ...t, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } })) });
+    case 'tools/list': return reply(id, { tools: TOOLS.map(({ app, write, open, destructive, ...t }) => ({ ...t, annotations: { readOnlyHint: !write, destructiveHint: !!destructive, openWorldHint: !!open } })) });
     case 'tools/call': {
       const name = params && params.name;
       const fn = RUN[name];
