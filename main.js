@@ -177,6 +177,11 @@ const S = { ttsMgr: null, abort: false,   // parsed·scriptPath·outRoot·preset
 const WORLD = require('./core/world-ctx').createWorlds(S, { worlds: ['longform', 'book'], norm: (w) => (w === 'book' ? 'book' : 'longform'), modeOf: (w) => (w === 'make' ? 'longform' : w) });
 const VIEW_FOLLOW_CHANNELS = new Set(['set-mode', 'reset-project', 'list-queue', 'save-queue', 'load-queue', 'last-queue-info', 'restore-last-queue', 'backup-restore',
   'select-queue-item', 'remove-queue-item', 'set-queue-settings', 'get-script-text', 'apply-script-text', 'open-folder', 'clear-saves']);
+// 🤖 처리기 표(v1.0.77 · Claude 연결 MCP) — 맨 안쪽에서 「모든 겹(세계·판·회원 확인·작업 수명)을 거친 최종 처리기」를 적어 둔다.
+//   MCP 다리(core/mcp-bridge)는 IPC 를 새로 짜지 않고 이 표의 처리기를 가짜 event 로 부른다(처리기는 event.sender 를 읽지 않는다).
+//   ⚠ 이 감싸기는 다른 감싸기보다 **먼저** 있어야 한다(나중 것이 바깥 겹이 된다).
+const IPC_FINAL = new Map();
+{ const orig = ipcMain.handle.bind(ipcMain); ipcMain.handle = (ch, fn) => { IPC_FINAL.set(ch, fn); return orig(ch, fn); }; }
 WORLD.wrapHandle(ipcMain, (ch, _args, view) => (/^(book-|open-book-)/.test(ch) ? 'book' : VIEW_FOLLOW_CHANNELS.has(ch) ? view : 'longform'),
   (id) => { const it = S.modes.longform.items.find((x) => x.id === id); return it && it.parsed ? makeStoreFor(it) : null; },   // 🎬 __item = 그 대본의 제작 칸(큐 단계 루프)
   {
@@ -559,6 +564,7 @@ app.whenReady().then(() => {
   for (const a of (global.__pmSecond || []).splice(0)) global.__pmOnSecond(a);
   // 📥 받은 편지함 = 1.0 자동 넘김(v1.0.57) — 첫 화면이 뜬 뒤 누가 누르지 않아도 쪽지를 큐에 넣고, 큐가 놀면 바로 만든다
   try { _inboxStart(); } catch (e) { log('📥 받은 편지함을 시작하지 못했습니다: ' + e.message); }
+  _mcpStart().catch((e) => logToFile('🤖 [MCP] 통로를 열지 못했습니다: ' + e.message));   // 🤖 Claude 연결(v1.0.77)
   if (_crashInfo.crashed) setTimeout(() => log(`🩹 지난번(${(_crashInfo.prev && _crashInfo.prev.version) ? 'v' + _crashInfo.prev.version : ''} 시작분)에 앱이 정상적으로 닫히지 않았습니다 — 「♻ 지난 큐 다시 열기」나 「🕘 백업」으로 이어갈 수 있습니다`), 1500);
   // 로그 파일에 세션 구분선 — 하루치 파일 안에서 "몇 시 실행의 로그인지" 가 보여야 한다.
   //   ⚠ log() 가 아니라 logToFile() 이다 — 화면 로그창까지 이 줄로 시작할 필요는 없다.
@@ -615,6 +621,7 @@ app.on('will-quit', () => { try { require('electron').globalShortcut.unregisterA
 app.on('before-quit', () => {
   try { for (const w of WORLD.names) WORLD.run(w, () => { try { writeSnapshotSync(); } catch {} }); writeWorkspace(); } catch {} // 종료 직전 마지막 변경·큐 구성 보장(롱폼·출판 세계 모두)
   try { if (_monGuard) _monGuard.kill(); } catch {}      // 🌙 감시가 앱보다 오래 남지 않게
+  try { if (MCP.srv) { MCP.srv.close(); MCP.srv = null; } } catch {}   // 🤖 Claude 연결 통로·토큰 파일 정리(꺼진 앱 = 「꺼져 있음」)
   if (!HEADLESS) { try { require('./core/session-lock').end(sessionLockFile()); } catch {} }   // 🩹 정상 종료 표시(잠금 지우기) · 무인 실행은 잠금을 잡지 않았다
   // 작업 중 강제 종료돼도 절전 차단이 남지 않게 확실히 해제(카운터 무시)
   try {
@@ -2430,6 +2437,78 @@ function _inboxProgress(force = false) {
     AUTO.prog = { at: now, s, sig };
     IB.writeProgress(doc);
   } catch (_) {}
+}
+// ── 🤖 Claude 연결(MCP) 다리 — 1단계 읽기 전용(v1.0.77 · 기획 docs/기획_MCP연결_2026-12-09.md) ──
+//   Claude 가 띄운 중계(mcp/priming-mcp.js)가 named pipe 로 묻는다 — 통로·토큰은 core/mcp-bridge 한 곳.
+//   답하는 것: status(앱 상태·진행) · queue(작업 순서) · today(오늘 대본 = 처리기 표의 today-scripts-scan 그대로).
+//   ⛔ 화면을 옮기는 IPC(select-queue-item·set-mode …)를 부르지 않는다 · ⛔ 바꾸는 요청은 2단계(허락 창)까지 두지 않는다
+//   ⛔ E2E(PM_UI_SMOKE)는 PM_MCP_PIPE 를 준 때만 연다(로이 앱의 통로·토큰 파일을 건드리지 않게) · 무인 실행(HEADLESS)은 열지 않는다
+const MCP = { srv: null };
+const _kstTs = (t) => (t ? new Date(t + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 19) : null);
+function _mcpStatus() {
+  let ver = ''; try { ver = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version; } catch (_) {}
+  const sec = (ms) => (ms > 0 ? Math.round(ms / 1000) : null);
+  const cnt = (c) => (c ? { done: c.done, total: c.total, etaSec: sec(c.eta) } : null);
+  const making = [..._mkReports.values()].sort((a, b) => b.operationId - a.operationId).map((j) => ({
+    title: j.title, kind: j.kind || null, action: j.actionLabel || null, queue: j.queue || null, startedAt: _kstTs(j.startedAt),
+    stages: Object.fromEntries(Object.entries(j.stages || {}).map(([k, v]) => [k, (v && v.state) || null])),
+    sentences: cnt(j.sent), images: cnt(j.image), videos: cnt(j.video),
+  }));
+  const items = S.modes.longform.items;
+  const inbox = feat('inbox') ? _inboxState() : null;
+  const busy = _awake.n > 0 || making.length > 0 || !!(inbox && inbox.running);
+  const m0 = making[0];
+  return {
+    running: true, version: ver, edition: ED.EDITION, view: WORLD.getView(), busy, abortPending: !!S.abort,
+    queue: { total: items.length, running: items.filter((it) => it.status === 'running').length },
+    making, inbox,
+    summary: `v${ver} 켜짐 · ${m0 ? `만드는 중: ${m0.title}` : busy ? '작업 중' : '쉬는 중'} · 큐 ${items.length}편${inbox ? (inbox.paused ? ' · ⏸ 자동 제작 멈춤' : '') : ''}`,
+  };
+}
+function _mcpQueue(a = {}) {
+  const MP = require('./core/make-progress');
+  const lim = Math.max(1, Math.min(200, Number.isFinite(+a.limit) ? Math.floor(+a.limit) : 50));
+  const q = S.modes.longform;
+  const items = q.items.slice(0, lim).map((it, i) => {
+    let c = null;
+    try { if (it.parsed && it.parsed.projects) { const r = _itemRange(it.settings || {}, it.parsed); c = MP.count(it.parsed.projects, { fromNum: r.fromNum, toNum: r.toNum, sel: r.sel || '' }); } } catch (_) {}
+    const f = (x) => (x ? `${x.done}/${x.total}` : null);
+    return {
+      order: i + 1,
+      title: (it.parsed && it.parsed.fileTitle) || (it.scriptPath ? path.basename(it.scriptPath).replace(/\.md$/i, '') : '대본'),
+      script: it.scriptPath || null,
+      channel: (it.settings && it.settings.presetName) || null,
+      status: it.status || 'idle', shown: it.id === q.activeId, source: it.inbox ? '편지함' : '로이',
+      progress: c ? { sentences: f(c.sent), images: f(c.image), videos: f(c.video) } : null,
+      lastRun: it.run ? { startedAt: _kstTs(it.run.startedAt), endedAt: _kstTs(it.run.endedAt), completed: !!it.run.completed } : null,
+      upload: (it.upload && it.upload.state) || null,   // ⛔ 영상 주소(url)는 싣지 않는다(유튜브 값)
+    };
+  });
+  return { total: q.items.length, items, summary: `큐 ${q.items.length}편${q.items.length > items.length ? `(앞 ${items.length}편만)` : ''}` };
+}
+async function _mcpToday(a = {}) {
+  if (!feat('todayScripts')) return { available: false, summary: '이 판에는 「오늘 대본」이 없습니다' };
+  const fn = IPC_FINAL.get('today-scripts-scan');
+  const r = await fn({ sender: null });
+  if (!r || r.ok === false) throw new Error((r && r.error) || '오늘 대본을 읽지 못했습니다');
+  const want = a.channel ? String(a.channel) : '';
+  const items = (r.items || []).filter((x) => !want || x.channel === want).map((x) => ({
+    channel: x.channel, file: x.name, date: x.date, script: x.path, inQueue: !!x.inQueue,
+    packaged: !!(x.pack && x.pack.ok), missing: (x.pack && x.pack.missing) || [],
+  }));
+  const unpacked = items.filter((x) => !x.packaged).length;
+  return { today: r.today, items, summary: `오늘(${r.today}) 작업할 대본 ${items.length}편${unpacked ? ` · 📦 패키징 미완 ${unpacked}편` : ''}${items.filter((x) => x.inQueue).length ? ` · 큐에 있음 ${items.filter((x) => x.inQueue).length}편` : ''}` };
+}
+async function _mcpStart() {
+  if (MCP.srv || HEADLESS || !feat('mcp')) return;
+  if (process.env.PM_UI_SMOKE && !process.env.PM_MCP_PIPE) return;
+  const BR = require('./core/mcp-bridge');
+  MCP.srv = await BR.startServer({
+    methods: { status: async () => _mcpStatus(), queue: async (a) => _mcpQueue(a), today: (a) => _mcpToday(a) },
+    allow: () => licOk(),
+    log: (t) => logToFile(t),
+  });
+  if (MCP.srv) logToFile('🤖 [MCP] Claude 연결 통로를 열었습니다(읽기 전용 · 이 PC 안에서만)');
 }
 function _inboxStart() {
   if (!_inboxOn() || AUTO.on) return;

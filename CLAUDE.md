@@ -275,6 +275,7 @@
 - 🌐 **바깥 링크는 main `openLink` → `core/link-opener` 한 곳**(v1.0.21 · ⚙ 설정 → 👤 계정·📺 「링크 브라우저」 = 시스템 기본 · 깔린 Chrome·Edge·ego lite(+ 프로필 `--profile-directory`) · 주소만 넘기기(클립보드 · 무인은 JSON)) — ⛔ main 에서 `shell.openExternal` 을 직접 부르지 않는다(`test:linkopen` 이 센다) · 무인 실행은 유튜브 연결 말고는 열지 않는다 · E2E 는 로이 설정 파일 대신 TEMP·`PM_LINK_SETTING`.
 
 ### 🤖 Claude API
+- 🔌 **Claude 연결(MCP · v1.0.77) = 중계 `mcp/priming-mcp.js`(stdio · 연결 이름 `priming-longform` · 도구 `longform_*`) ↔ 앱 named pipe + 토큰(`core/mcp-bridge` 한 곳) · 앱 쪽 다리는 처리기 표 `IPC_FINAL` 의 처리기를 그대로 부른다** — ⛔ MCP 전용 실행 길·새 IPC 를 만들지 않는다 · ⛔ 네트워크 포트를 열지 않는다 · ⛔ 앱이 꺼져 있으면 켜지 않는다(「꺼져 있음」) · Claude 로 나가는 로그는 `log-scrub` · 로이판만(`FEATURES.mcp`) · 1단계는 읽기 6개만(실행은 2단계 허락 창과 함께 · 기획 `docs/기획_MCP연결_2026-12-09.md`) · E2E 는 `PM_MCP_PIPE`·`PM_MCP_TOKEN_FILE` 임시 · `test:mcp`.
 - **LLM 글·그림 판단은 `core/claude-api` 한 곳**(v0.7.94 · 키·모델 = secret-store `claude` · ⚙ 설정 → 🔑 API 키) — ⛔ **Ollama·Gemini 글 생성은 뺐다**(로이 2026-10-11 · Gemini 키는 나노바나나·Gemini TTS 용으로 그대로) · 쓰는 곳: ✍ 빈 프롬프트 채우기 · 🔁 이미지/영상 프롬프트 다시 쓰기(`generate-prompts-api` mode) · 🔍 그림 검수(보고만 — 다시 그리기는 로이가 고름 · 첨부 그림 제외) · 끊어 읽기·맞춤법(키 없으면 CLI) · 목소리 설명 번역 · 🎨 보이스디자인 설명 · 📖 책 소개·교정(원고 불변 · 보고서만).
 - 🎯 **Claude 모델은 쓰는 곳마다 고른다**(v0.9.67 · `CA.USES` 표 · secret-store `claude.uses` · 비우면 기본 모델) — 새 Claude 입구는 `ask({ use: … })` 로 이름을 댄다(이름 없는 입구는 `test:claude` 의 claude-uses 가 잡는다) · 쓰임을 새로 만들면 `USES` 에 넣는다.
 - 💬 **「프로그램에 묻기」(로그 상자 💬 탭 · v0.9.77)는 읽기 전용 — 입구는 main `app-ask` 한 곳(`CA.ask({use:'helper'})` · 기본 Sonnet) · 로그는 `log-scrub` 후에만 보낸다 · 질문으로 설정·작업을 바꾸게 만들지 말 것**(`test:apphelper`).
