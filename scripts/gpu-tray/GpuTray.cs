@@ -231,7 +231,7 @@ static class GpuTray
     }
 
     // 🏷 프로세스 → (이름, 우리 프로그램인가) — 판 이름은 로이판 · 판매판 · 2.0판(v1.0.46 · 로이 2026-11-07)
-    //   로이판 = 설치본 `Programs\priming\프라이밍 롱폼.exe`(v1.0.74 이전 `Priming.exe` — 설치 폴더 `priming` 은 그대로라 폴더로 가린다)
+    //   로이판 = 설치본 `Programs\Priming_Longform\프라이밍 롱폼.exe`(v1.0.79 · 옛 `Programs\priming\Priming.exe` — 폴더로 가린다)
     //            · 개발 실행 `D:\008_Priming_Longform\node_modules\electron\…`(폴더 이름은 보지 않는다 — `IsPrimingDev` · v1.0.74)
     //   판매판 = `Programs\priming-member…\프라이밍 롱폼 판매판.exe`(옛 `Priming 판매판.exe`) · 데이터 `PrimingMember`
     //   2.0판  = 무인 제작(Priming `--order` · 저장 공간 `electron-order`) · `D:\## 아도나이로이 2.0\…` 의 도구(아도나이공방 · 지휘자 · 주문 돌리기)
@@ -267,7 +267,7 @@ static class GpuTray
         }
         if (a.Contains("priming-member") || a.Contains("판매판") || a.Contains("primingmember")) return "판매판";
         if (a.Contains("priming-smoke")) return "로이판(시험)";
-        if (exe.Contains("\\programs\\priming\\")) return "로이판";   // 설치 폴더 이름(`priming`)으로 — exe 이름(옛 Priming.exe · 새 프라이밍 롱폼.exe)은 보지 않는다
+        if (exe.Contains("\\programs\\priming_longform\\") || exe.Contains("\\programs\\priming\\")) return "로이판";   // 설치 폴더 이름(v1.0.79 `Priming_Longform` · 옛 `priming`)으로 — exe 이름(옛 Priming.exe · 새 프라이밍 롱폼.exe)은 보지 않는다
         if (a.Contains("priming\\node_modules\\electron") || IsPrimingDev(exe)) return "로이판(개발 실행)";
         return null;
     }

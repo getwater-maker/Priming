@@ -32,6 +32,7 @@ if (PREVIEW) {
   cfg.extraMetadata = { ...(cfg.extraMetadata || {}), name: 'priming-member-preview', productName: '프라이밍 롱폼 판매판' };   // 설치 폴더 = %LOCALAPPDATA%\Programs\priming-member-preview
   cfg.artifactName = 'Priming-Member-Preview-Setup-${version}.${ext}';
   cfg.directories = { ...(cfg.directories || {}), output: 'dist/member-preview' };
+  if (cfg.nsis) delete cfg.nsis.include;   // 📁 v1.0.79 — 로이판·회원판 설치 위치(Programs\Priming_Longform · scripts/installer.nsh)를 미리보기엔 쓰지 않는다(Programs\priming-member-preview 그대로)
 } else {
   cfg.artifactName = 'Priming-Setup-${version}.${ext}';
   // 🛒 v1.0.38 저장소 분리 — 판매판 설치본은 판매판 저장소(비공개 · getwater-maker/Priming-Member)의 Release 로만 나간다(release:member --installer)

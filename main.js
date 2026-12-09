@@ -575,6 +575,12 @@ app.whenReady().then(() => {
     let v = app.getVersion();
     try { v = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version || v; } catch {}
     logToFile(`──────── Priming v${v} 시작 ────────`);
+    // 📍 설치본 실행 파일 위치를 알린다(v1.0.79) — 다른 회사 도구(채널사업부 `_시스템\자동넘김.py` 의 `--inbox` 켜기)가
+    //   설치 폴더·exe 이름을 짐작하지 않고 이 파일을 읽게(v1.0.75 exe 「프라이밍 롱폼.exe」 · v1.0.79 폴더 Programs\Priming_Longform 로 바뀌며 끊겼다).
+    //   설치본만(개발 실행·시험·무인 실행은 쓰지 않는다) · 데이터 폴더는 os.homedir() 기준(판매판 미리보기는 따로).
+    if (app.isPackaged && !process.env.PM_UI_SMOKE && !process.env.PM_HEADLESS) {
+      try { fs.writeFileSync(path.join(os.homedir(), '.priming-maker', 'app-exe.json'), JSON.stringify({ exe: process.execPath, dir: path.dirname(process.execPath), version: v, edition: ED.EDITION, at: new Date().toISOString() }, null, 2)); } catch {}
+    }
     if (ED.EDITION !== 'studio') logToFile(`🛒 판매판${process.env.PM_DATA_HOME ? ' · 데이터 폴더 ' + process.env.PM_DATA_HOME + '(로이판과 따로)' : ''}`);
   } catch {}
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

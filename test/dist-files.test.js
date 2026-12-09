@@ -24,6 +24,16 @@ const DM = fs.readFileSync(path.join(ROOT, 'scripts', 'dist-member.js'), 'utf8')
 ok(/cfg\.files = \[\.\.\.memberFiles, 'node_modules\/\*\*\/\*'\]/.test(DM), '판매판도 허용 목록(변함없음)');
 for (const g of ['!.claude/**', '!lora-dataset-clean/**', '!_*/**', '!video/**', '!*.vrew']) ok(pkg.build.files.includes(g), 'build.files 두 번째 방어: ' + g);
 
+// 📁 설치 위치 = Programs\Priming_Longform(v1.0.79) — 이미 깔린 PC 도 옮기려면 initMultiUser 뒤(customInit)에서 덮어써야 한다
+const NSH = fs.readFileSync(path.join(ROOT, 'scripts', 'installer.nsh'), 'utf8');
+ok(pkg.build.nsis && pkg.build.nsis.include === 'scripts/installer.nsh', 'build.nsis.include = scripts/installer.nsh');
+ok(/!macro customInit[\s\S]*StrCpy \$INSTDIR "\$LocalAppData\\Programs\\Priming_Longform"[\s\S]*!macroend/.test(NSH) && /GetParameter\} \$R0 "D" ""/.test(NSH), 'installer.nsh: customInit 이 /D 없으면 $LocalAppData\\Programs\\Priming_Longform');
+const TPL = path.join(ROOT, 'node_modules', 'app-builder-lib', 'templates', 'nsis', 'installer.nsi');
+if (fs.existsSync(TPL)) { const t = fs.readFileSync(TPL, 'utf8'); ok(t.indexOf('insertmacro initMultiUser') > 0 && t.indexOf('insertmacro initMultiUser') < t.indexOf('insertmacro customInit'), 'electron-builder 틀: customInit 이 initMultiUser(옛 InstallLocation 읽기) 뒤 — 판이 바뀌면 다시 본다'); }
+ok(/if \(cfg\.nsis\) delete cfg\.nsis\.include/.test(DM.slice(DM.indexOf('if (PREVIEW)'), DM.indexOf('} else {', DM.indexOf('if (PREVIEW)')))), '판매판 미리보기는 설치 위치 규칙을 빼고 priming-member-preview 그대로');
+const MAIN = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
+ok(/app\.isPackaged && !process\.env\.PM_UI_SMOKE && !process\.env\.PM_HEADLESS\) \{\s*try \{ fs\.writeFileSync\(path\.join\(os\.homedir\(\), '\.priming-maker', 'app-exe\.json'\)/.test(MAIN), 'main: 설치본만 ~/.priming-maker/app-exe.json 에 실행 파일 위치를 쓴다(자동 넘김이 읽는다)');
+
 // 허용 목록 계산 — 저장소 밖 작업 폴더가 하나도 없어야 한다
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'priming-distfiles-'));
 try {
