@@ -1,7 +1,7 @@
 {
   "name": "priming",
   "productName": "프라이밍 롱폼",
-  "version": "1.0.74",
+  "version": "1.0.75",
   "description": "롱폼(16:9) 영상 제작 — 대본(.md) → TTS → 이미지/영상 → Vrew(.vrew) 자동 제작 + 출판(POD) PDF",
   "main": "bootstrap.js",
   "author": "getwater",
@@ -219,7 +219,7 @@
   "build": {
     "appId": "com.user.priming",
     "productName": "프라이밍 롱폼",
-    "artifactName": "PrimingLongform-Studio-Setup-${version}.${ext}",
+    "artifactName": "PrimingLongform-Setup-${version}.${ext}",
     "asar": false,
     "files": [
       "**/*",

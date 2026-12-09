@@ -15,12 +15,12 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   try {
     const win = await app.firstWindow();
     await win.waitForSelector('[data-testid=app-title]', { timeout: 20000 });
-    // 🏠 로이판(edition.json 없음 = studio) = 헤더 「프라이밍 롱폼」 + 작은 줄 「Studio v…」 · 창 제목 「프라이밍 롱폼 Studio」(판매판과 구분 · v1.0.40 → 이름 v1.0.74)
-    await win.waitForFunction(() => /프라이밍 롱폼\s*Studio/.test(document.querySelector('[data-testid=app-title]').textContent), null, { timeout: 5000 }).catch(() => {});
+    // 🏠 로이판(edition.json 없음 = studio) = 헤더 「프라이밍 롱폼」 + 작은 줄 「v…」 · 창 제목 「프라이밍 롱폼」(v1.0.75 · 「Studio」 꼬리 없앰 — 로이 2026-12-09)
+    await win.waitForFunction(() => /프라이밍 롱폼\s*v\d/.test(document.querySelector('[data-testid=app-title]').textContent), null, { timeout: 5000 }).catch(() => {});
     const hdr = await win.locator('[data-testid=app-title]').textContent();
-    ok(/프라이밍 롱폼\s*Studio/.test(hdr) && !/Priming/.test(hdr), '로이판 헤더 = 프라이밍 롱폼 · Studio — ' + JSON.stringify(hdr));
+    ok(/프라이밍 롱폼\s*v\d/.test(hdr) && !/Priming|Studio/.test(hdr), '로이판 헤더 = 프라이밍 롱폼 v… (Studio 없음) — ' + JSON.stringify(hdr));
     const wt = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getTitle());
-    ok(wt === '프라이밍 롱폼 Studio', '로이판 창 제목 = 프라이밍 롱폼 Studio — ' + JSON.stringify(wt));
+    ok(wt === '프라이밍 롱폼', '로이판 창 제목 = 프라이밍 롱폼 — ' + JSON.stringify(wt));
     await app.evaluate(({ shell }) => { globalThis.__opened = []; shell.openExternal = async (u) => { globalThis.__opened.push(String(u)); }; });
     await win.click('[data-testid=app-title]');
     await win.waitForTimeout(300);

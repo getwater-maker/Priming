@@ -13,7 +13,7 @@
   이 방식은 Comfy Desktop UI 의 동작이 또 바뀌어도 깨지지 않는다.
 
 이 파일이 쓰이는 곳 (둘이 **같은 런처**를 쓴다 — 갈라지면 다음 사람이 엉뚱한 쪽을 고친다)
-  ① 부팅 자동 실행 : `shell:startup` 의 「ComfyUI 서버 (Priming 이미지용).lnk」
+  ① 부팅 자동 실행 : `shell:startup` 의 「ComfyUI 서버 (프라이밍 롱폼 이미지용).lnk」
        대상    : <installPath>\\standalone-env\\pythonw.exe
        인수    : -s "D:\\008_Priming_Longform\\comfy\\comfy-server.pyw"
   ② 앱이 스스로 켠다 : core/comfy-launch.js 가 같은 명령을 spawn 한다.

@@ -11,7 +11,7 @@
  *    → **우리는 서버를 직접 띄운다**(`comfy/comfy-server.pyw`). UI 가 또 바뀌어도 안 깨진다.
  *
  * 방어선 두 겹 (둘이 **같은 런처**를 쓴다 — 갈라지면 다음 사람이 엉뚱한 쪽을 고친다)
- *   ① **부팅 자동 실행** = `shell:startup` 의 「ComfyUI 서버 (Priming 이미지용).lnk」
+ *   ① **부팅 자동 실행** = `shell:startup` 의 「ComfyUI 서버 (프라이밍 롱폼 이미지용).lnk」
  *      → `<install>\ComfyUI\.venv\Scripts\pythonw.exe -s <앱>\comfy\comfy-server.pyw`
  *   ② **그래도 꺼져 있으면 앱이 켠다**(이 파일) — 같은 명령을 spawn 하고 떠오를 때까지 기다린다.
  *
