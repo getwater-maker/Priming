@@ -1,7 +1,7 @@
 {
   "name": "priming",
   "productName": "프라이밍 롱폼",
-  "version": "1.0.75",
+  "version": "1.0.76",
   "description": "롱폼(16:9) 영상 제작 — 대본(.md) → TTS → 이미지/영상 → Vrew(.vrew) 자동 제작 + 출판(POD) PDF",
   "main": "bootstrap.js",
   "author": "getwater",
@@ -39,7 +39,7 @@
     "test:book": "node test/book-parser.test.js && node test/book-md.test.js && node test/book-pdf.smoke.js && node test/book-multi.smoke.js && node test/book-ui.smoke.js && node test/book-editions.test.js && node test/book-editions.smoke.js && node test/book-register.test.js && node test/book-register-fill.test.js && node test/book-flaps.test.js && node test/book-headers.test.js && node test/book-linebreak.test.js && node test/book-linebreak.smoke.js && node test/title-fit.test.js && node test/font-ship.test.js && node test/book-bookk-font.test.js && node test/smoke-isolation.test.js && node test/book-epub-colophon.test.js && node test/book-lang.test.js && node test/book-kdp-cover.test.js && node test/book-interior-check.test.js && node test/book-ebook-overseas.test.js && node test/book-overseas-register.test.js && node test/book-price-calc.test.js && node test/book-overseas-ui.smoke.js && node test/book-ebook-preview.smoke.js && node test/book-isbn.smoke.js && node test/date-ko.test.js && node test/book-workfolder.test.js && node test/book-outlayout.test.js && node test/book-print-full.test.js && node test/book-distribution.test.js && node test/book-headergap.smoke.js && node test/book-safearea.smoke.js && node test/book-blankpage.smoke.js && node test/book-extwatch.smoke.js && node test/book-shorttitle.smoke.js && node test/book-epub2.test.js && node test/book-colophon.smoke.js && node test/book-cover-spine.test.js && node test/book-ebook-guide.test.js && node test/book-preflight.test.js && node test/book-cancel.test.js && node test/book-cancel-ui.smoke.js && node test/book-preview-pages.test.js && node test/book-preview-pages.smoke.js && node test/book-register-step3.test.js && node test/book-register-info.test.js && node test/book-register-step45.test.js && node test/book-register-ebook.test.js && node test/book-register-pricepage.test.js && node test/book-queue.smoke.js && node test/book-titlelines.test.js && node test/book-ebook-cover.test.js && node test/book-chapter-no.test.js && node test/book-toc.smoke.js && node test/book-kmong.smoke.js && node test/book-kmong-ui.smoke.js",
     "test:kmong": "node test/book-kmong.smoke.js && node test/book-kmong-ui.smoke.js",
     "pack": "vite build && electron-builder --win --dir",
-    "dist": "vite build && electron-builder --win nsis --x64 --publish never",
+    "dist": "vite build && node scripts/dist-studio.js",
     "release": "vite build && electron-builder --win nsis --x64 --publish always",
     "update:manifest": "node scripts/gen-manifest.js",
     "update:publish": "vite build && node scripts/gen-manifest.js",
@@ -190,6 +190,7 @@
     "test:charrefs": "node test/char-refs.test.js",
     "test:charsheets": "node test/char-sheets.test.js && node test/char-sheets.smoke.js",
     "test:jaquote": "node test/ja-quote-split.test.js",
+    "test:distfiles": "node test/dist-files.test.js",
     "test:edition": "node test/edition.test.js",
     "dist:member": "vite build && node scripts/dist-member.js",
     "release:member": "node scripts/release-member.js",
@@ -235,7 +236,12 @@
       "!Wan2.2 I2V/**",
       "!Wan2.7 I2V/**",
       "!kaggle-lora/**",
-      "!usage-coach/**"
+      "!usage-coach/**",
+      "!.claude/**",
+      "!lora-dataset-clean/**",
+      "!_*/**",
+      "!video/**",
+      "!*.vrew"
     ],
     "asarUnpack": [
       "tts/omnivoice-backend/**",
