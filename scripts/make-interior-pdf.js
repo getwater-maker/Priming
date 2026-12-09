@@ -5,13 +5,13 @@
  *   조판 설정은 원고 메타(판형·머리글·판권위치·쪽번호안전 …)가 정한다. (앱 화면에서 따로 바꾼 조판 탭 값은 원고 폴더에 저장되지 않으니 여기엔 없다 — 필요하면 원고 메타로.)
  *
  * 사용:
- *   node D:\008_Priming\scripts\make-interior-pdf.js <원고.md> [<원고2.md> …] --out <내지.pdf> [--backup-tag R21] [--json]
+ *   node D:\008_Priming_Longform\scripts\make-interior-pdf.js <원고.md> [<원고2.md> …] --out <내지.pdf> [--backup-tag R21] [--json]
  *     · 원고가 여러 개면 필수파일 → 회차 순(앱 열기와 같은 정렬: 필수 먼저, 나머지 파일명 숫자순).
  *     · --out 이 이미 있으면 같은 폴더 `_이전/<이름>_<태그>.pdf` 로 먼저 옮긴다(--backup-tag 없으면 수정 시각 KST 를 태그로).
  *     · 끝에 쪽수 · 회 시작 쪽 · 판권 쪽 · 목차 쪽을 알려 준다(--json 이면 JSON 한 줄).
  *   node scripts/make-interior-pdf.js --analyze <내지.pdf>   (이미 만든 PDF 의 쪽수·회 시작 쪽·판권 쪽만 본다)
  *   작업 폴더는 출력 폴더가 `완성` 이면 `_작업/work_내지/`, 아니면 출력 파일 옆 `_work_내지/` — 끝나면 지운다(--keep-work 으로 남김).
- * ⚠ 개발 도구라 설치본(라이트 업데이트)에는 들어가지 않는다(scripts/ 폴더) — 메인 PC 의 D:\008_Priming 에서 돈다.
+ * ⚠ 개발 도구라 설치본(라이트 업데이트)에는 들어가지 않는다(scripts/ 폴더) — 메인 PC 의 D:\008_Priming_Longform 에서 돈다.
  */
 const fs = require('fs');
 const path = require('path');

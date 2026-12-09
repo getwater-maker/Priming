@@ -242,7 +242,7 @@ async function connectChannel(o = {}) {
         resolve({ error: q.get('error') === 'access_denied' ? '허용하지 않았습니다(연결 취소).' : `구글 오류: ${q.get('error')}` });
         return;
       }
-      res.end(_page('✅ 연결 중입니다', '이 창을 닫고 Priming 으로 돌아가세요.'));
+      res.end(_page('✅ 연결 중입니다', '이 창을 닫고 프라이밍 롱폼으로 돌아가세요.'));
       resolve({ code: q.get('code') });
     });
     server.listen(0, '127.0.0.1');

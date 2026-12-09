@@ -88,7 +88,7 @@ const resetAuth = () => { try { fs.rmSync(YT.authFile(), { force: true }); fs.rm
   console.log('\n[4] 화면 · IPC · 문서');
   {
     const APP = read('renderer/src/App.jsx'), M = read('main.js'), PRE = read('preload.js');
-    ok(/data-testid="yt-source"/.test(APP) && /Priming 기본 연결/.test(APP) && /고급: 내 프로젝트 파일/.test(APP) && /data-testid="yt-use-default"/.test(APP), '화면: ① 앱 연결(기본 · 오늘 N/상한) · 고급: 내 프로젝트 파일… / ↩ 기본으로');
+    ok(/data-testid="yt-source"/.test(APP) && /프라이밍 롱폼 기본 연결/.test(APP) && /고급: 내 프로젝트 파일/.test(APP) && /data-testid="yt-use-default"/.test(APP), '화면: ① 앱 연결(기본 · 오늘 N/상한) · 고급: 내 프로젝트 파일… / ↩ 기본으로');
     ok(/ipcMain\.handle\('yt-use-default-client'/.test(M) && /ytUseDefaultClient/.test(PRE), 'IPC yt-use-default-client · preload');
     ok(/DEFAULT_DAILY_CAP/.test(read('core/youtube-upload.js')) && !/hasClient \? '가져옴'/.test(APP), '옛 「파일 가져오기」 필수 문구가 없다');
     ok(!/require\(/.test(read('core/youtube-default-client.js').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')), '기본 연결 모듈은 순수 값(의존성·부작용 없음)');

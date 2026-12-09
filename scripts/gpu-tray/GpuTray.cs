@@ -231,8 +231,9 @@ static class GpuTray
     }
 
     // 🏷 프로세스 → (이름, 우리 프로그램인가) — 판 이름은 로이판 · 판매판 · 2.0판(v1.0.46 · 로이 2026-11-07)
-    //   로이판 = 설치본 `Programs\priming\Priming.exe` · 개발 실행 `D:\008_Priming\node_modules\electron`(폴더 이름은 보지 않는다 — `priming\node_modules\electron` 꼬리로 · v1.0.72)
-    //   판매판 = `Programs\priming-member…\Priming 판매판.exe` · 데이터 `PrimingMember`
+    //   로이판 = 설치본 `Programs\priming\프라이밍 롱폼.exe`(v1.0.74 이전 `Priming.exe` — 설치 폴더 `priming` 은 그대로라 폴더로 가린다)
+    //            · 개발 실행 `D:\008_Priming_Longform\node_modules\electron\…`(폴더 이름은 보지 않는다 — `IsPrimingDev` · v1.0.74)
+    //   판매판 = `Programs\priming-member…\프라이밍 롱폼 판매판.exe`(옛 `Priming 판매판.exe`) · 데이터 `PrimingMember`
     //   2.0판  = 무인 제작(Priming `--order` · 저장 공간 `electron-order`) · `D:\## 아도나이로이 2.0\…` 의 도구(아도나이공방 · 지휘자 · 주문 돌리기)
     //   영상 굽기(ffmpeg)·업스케일은 부모 프로세스의 판을 따른다. 공용 서버(ComfyUI · 음성 · 보이스디자인)는 「우리 것」이고 누가 시켰는지는 음성·그림 줄이 말한다.
     static Dictionary<int, KeyValuePair<string, bool>> infoCache = new Dictionary<int, KeyValuePair<string, bool>>();
@@ -266,8 +267,31 @@ static class GpuTray
         }
         if (a.Contains("priming-member") || a.Contains("판매판") || a.Contains("primingmember")) return "판매판";
         if (a.Contains("priming-smoke")) return "로이판(시험)";
-        if (exe.Contains("\\programs\\priming\\") || a.Contains("priming\\node_modules\\electron")) return a.Contains("node_modules\\electron") ? "로이판(개발 실행)" : "로이판";
+        if (exe.Contains("\\programs\\priming\\")) return "로이판";   // 설치 폴더 이름(`priming`)으로 — exe 이름(옛 Priming.exe · 새 프라이밍 롱폼.exe)은 보지 않는다
+        if (a.Contains("priming\\node_modules\\electron") || IsPrimingDev(exe)) return "로이판(개발 실행)";
         return null;
+    }
+
+    // 개발 실행(저장소의 node_modules\electron)인가 — 폴더 이름과 무관하게(v1.0.74 · 폴더가 `…_Longform` 이 되며 옛 꼬리 판별이 깨졌다).
+    //   node_modules 바로 위 폴더에 bootstrap.js 와 `"name": "priming"` package.json 이 있으면 우리 저장소. 결과는 폴더마다 기억한다(3초마다 디스크를 읽지 않게).
+    static Dictionary<string, bool> devRootCache = new Dictionary<string, bool>();
+    public static bool IsPrimingDev(string exe)
+    {
+        int i = exe.IndexOf("\\node_modules\\electron\\", StringComparison.OrdinalIgnoreCase);
+        if (i <= 0) return false;
+        string root = exe.Substring(0, i);
+        bool yes;
+        if (devRootCache.TryGetValue(root, out yes)) return yes;
+        yes = false;
+        try
+        {
+            string pj = Path.Combine(root, "package.json");
+            yes = File.Exists(Path.Combine(root, "bootstrap.js")) && File.Exists(pj)
+                && System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(pj), "\"name\"\\s*:\\s*\"priming\"");
+        }
+        catch { }
+        devRootCache[root] = yes;
+        return yes;
     }
 
     static KeyValuePair<string, bool> ProcInfo(int pid)

@@ -88,7 +88,7 @@ function buildPromptRequestText(projects, opts = {}) {
   const aspect = (list[0] && list[0].aspect) || '16:9';
   const kind = '롱폼';
   const L = [];
-  L.push(`# 이미지 프롬프트 요청 — Priming (${kind} ${aspect})`);
+  L.push(`# 이미지 프롬프트 요청 — 프라이밍 롱폼 (${kind} ${aspect})`);
   L.push('');
   // 🔁 v0.7.94 — only: 'image'(이미지 프롬프트만 새로) · 'video'(영상 모션 프롬프트만 새로) · 없으면 예전(빈 칸 채우기)
   const only = opts.only === 'image' || opts.only === 'video' ? opts.only : '';

@@ -65,7 +65,7 @@ function createClient({ dir = path.join(os.homedir(), '.priming-maker'), cipher,
       server = http.createServer((req, res) => {
         const u = new URL(req.url, 'http://127.0.0.1');
         if (u.pathname !== '/oauth' || u.searchParams.get('state') !== state) { res.writeHead(400); res.end('Invalid callback'); return; }
-        res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end('Priming으로 돌아가 연결 결과를 확인하세요.');
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end('프라이밍 롱폼으로 돌아가 연결 결과를 확인하세요.');
         if (u.searchParams.get('error')) rejectCode(Error('Google 연결을 취소했습니다'));
         else if (u.searchParams.get('code')) resolveCode(u.searchParams.get('code'));
         else rejectCode(Error('Google 인증 코드가 없습니다'));

@@ -3,7 +3,7 @@
  * scripts/dist-member.js — 🛒 판매판 설치본 만들기(v1.0.26 뼈대 → v1.0.27 · docs/판나누기-설계.md ②).
  *   기본          = 회원용 `dist/member/Priming-Setup-<ver>.exe`(appId 그대로 · edition.json = member)
  *   `--preview`   = 🏠 로이 PC 에 로이판과 **나란히** 까는 판매판 미리보기(로이 2026-11-05 「따로 쓰기」)
- *                   `dist/member-preview/Priming-Member-Preview-Setup-<ver>.exe` · 다른 appId·설치 폴더·이름(「Priming 판매판」)
+ *                   `dist/member-preview/Priming-Member-Preview-Setup-<ver>.exe` · 다른 appId·설치 폴더·이름(「프라이밍 롱폼 판매판」 · v1.0.74 전 「Priming 판매판」 — 설치 폴더·appId 는 그대로)
  *                   · edition.json 에 dataHome = 설정·채널·키·로그인을 「홈\PrimingMember」 아래로(로이판과 섞이지 않는다 · bootstrap)
  *   edition.json 은 저장소 폴더에 쓰지 않는다 — 임시 파일을 extraResources 로 설치폴더(app/)에만 넣는다(그 사이 로이판 개발 실행이 판매판이 되지 않게).
  *   ⛔ 게시(--publish)하지 않는다 — 판매판 올리기는 로이 「판매판 올려」 때만(release:member --installer 가 판매판 저장소 Release 에 올린다).
@@ -28,8 +28,8 @@ delete cfg.asarUnpack;   // asar 꺼짐(설정 그대로) — 판매판에 없�
 const ed = PREVIEW ? { edition: 'member', dataHome: 'PrimingMember' } : { edition: 'member' };
 if (PREVIEW) {
   cfg.appId = 'com.user.priming.memberpreview';
-  cfg.productName = 'Priming 판매판';
-  cfg.extraMetadata = { ...(cfg.extraMetadata || {}), name: 'priming-member-preview', productName: 'Priming 판매판' };   // 설치 폴더 = %LOCALAPPDATA%\Programs\priming-member-preview
+  cfg.productName = '프라이밍 롱폼 판매판';
+  cfg.extraMetadata = { ...(cfg.extraMetadata || {}), name: 'priming-member-preview', productName: '프라이밍 롱폼 판매판' };   // 설치 폴더 = %LOCALAPPDATA%\Programs\priming-member-preview
   cfg.artifactName = 'Priming-Member-Preview-Setup-${version}.${ext}';
   cfg.directories = { ...(cfg.directories || {}), output: 'dist/member-preview' };
 } else {

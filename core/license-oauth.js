@@ -18,7 +18,7 @@ function makePkce() {
 const authorizeUrl = (base, port, challenge) =>
   `${base}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(`http://127.0.0.1:${port}/cb`)}&code_challenge=${challenge}&code_challenge_method=s256`;
 
-const PAGE = (ok) => `<!doctype html><meta charset="utf-8"><title>Priming</title><body style="font-family:'Malgun Gothic',sans-serif;background:#faf6f0;color:#3a342e;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div style="text-align:center"><div style="font-size:42px">${ok ? '✅' : '⚠️'}</div><h2>${ok ? '로그인이 끝났습니다' : '로그인하지 못했습니다'}</h2><p>${ok ? '이 창을 닫고 Priming 앱으로 돌아가세요.' : '앱으로 돌아가 다시 시도하세요.'}</p></div>`;
+const PAGE = (ok) => `<!doctype html><meta charset="utf-8"><title>프라이밍 롱폼</title><body style="font-family:'Malgun Gothic',sans-serif;background:#faf6f0;color:#3a342e;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div style="text-align:center"><div style="font-size:42px">${ok ? '✅' : '⚠️'}</div><h2>${ok ? '로그인이 끝났습니다' : '로그인하지 못했습니다'}</h2><p>${ok ? '이 창을 닫고 프라이밍 롱폼 앱으로 돌아가세요.' : '앱으로 돌아가 다시 시도하세요.'}</p></div>`;
 
 /** 빈 포트에 임시 서버를 열고 돌아온 code 를 기다린다. cancel() 로 중단. → { port, wait: Promise<{code}|{error}>, cancel } */
 async function listen(timeoutMs = 3 * 60 * 1000, ports = PORTS) {

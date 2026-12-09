@@ -3,7 +3,7 @@
  * scripts/release-member.js — 🛒 판매판 올리기(승격) — v1.0.38 저장소 분리(로이 2026-11-05 「분리 + 한 방향 복사」 · docs/판나누기-설계.md ②).
  *   ⛔ 로이가 「판매판 올려」라고 한 때만 Claude 가 `npm run release:member -- --confirm [--installer]` 로 실행한다. --confirm 없으면 계획만 보여 준다.
  *
- * 순서(로이판 D:\008_Priming 에서 실행):
+ * 순서(로이판 D:\008_Priming_Longform 에서 실행):
  *   ① 로이판 main · HEAD 푸시됨 ② test:edition(로이판 쪽 판정 · E2E 없이)
  *   ③ 판매판에 들어갈 파일(+ vite build 결과)이 커밋 그대로인가 — 판매판은 이미 푸시된 로이판 커밋에서만 나간다(판매판 밖 문서의 미커밋 변경은 무시)
  *   ④ export-member → 판매판 폴더(D:\Priming-Member)를 판매판 파일과 똑같이 맞춘다(+ 판매판 update-manifest.json)
@@ -72,6 +72,6 @@ if (INSTALLER) {
   sh('npm', ['run', 'dist:member'], { inherit: true });
   const exe = path.join(ROOT, 'dist', 'member', `Priming-Setup-${ver}.exe`);
   if (!fs.existsSync(exe)) throw new Error('설치본이 없습니다: ' + exe);
-  sh('gh', ['release', 'create', tag, exe, '--repo', MEMBER_REPO, '--title', `Priming v${ver}`, '--notes', `판매판 v${ver} (로이판 ${src})`], { inherit: true });
+  sh('gh', ['release', 'create', tag, exe, '--repo', MEMBER_REPO, '--title', `프라이밍 롱폼 v${ver}`, '--notes', `판매판 v${ver} (로이판 ${src})`], { inherit: true });
   console.log(`✅ 판매판 설치본 → ${MEMBER_REPO} Release ${tag}`);
 }

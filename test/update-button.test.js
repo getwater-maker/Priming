@@ -38,7 +38,7 @@ ok(blk.indexOf('_awake.n > 0') > 0 && blk.indexOf('_awake.n > 0') < blk.indexOf(
 ok(blk.indexOf("chk.state !== 'newer'") > 0 && blk.indexOf("chk.state !== 'newer'") < blk.indexOf('LU.applyUpdates()'), '새 버전이 아니면(older·deps 포함) 적용하지 않는다');
 ok(blk.indexOf('r.updated > 0') > 0 && blk.indexOf('r.updated > 0') < blk.indexOf('app.relaunch()'), '파일을 실제로 바꾼 뒤에만 다시 시작한다');
 ok(/writeWorkspace\(\)/.test(blk), '다시 시작 전에 큐를 저장한다(♻ 지난 큐)');
-ok(/return \{ updated, failed, reason: 'applied'/.test(LU) && /module\.exports = \{ applyUpdates, fetchManifest, localPackage \}/.test(LU), 'applyUpdates 가 결과를 돌려준다(시작 호출은 값을 안 써서 영향 없음)');
+ok(/return \{ updated, failed, reason: 'applied'/.test(LU) && /module\.exports = \{ applyUpdates, fetchManifest, localPackage(, editionGate)? \}/.test(LU), 'applyUpdates 가 결과를 돌려준다(시작 호출은 값을 안 써서 영향 없음)');
 const chk = M.slice(M.indexOf("ipcMain.handle('app-update-check'"), M.indexOf("ipcMain.handle('app-update-apply'"));
 ok(!/applyUpdates/.test(chk), '확인은 매니페스트만 읽는다(파일을 바꾸지 않는다)');
 ok(/openLink\('https:\/\/www\.primingwave\.com\/'\)/.test(M) && /ipcMain\.handle\('open-tube-site', \(\) =>/.test(M), '앱 이름 클릭 = 고정 주소만 연다(인자를 받지 않는다)');

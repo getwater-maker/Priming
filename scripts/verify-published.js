@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : (process.argv[i + 1] === undefined || process.argv[i + 1].startsWith('--') ? true : process.argv[i + 1]); };
 const MAX = Number(arg('--max', 480)) || 480;
 const ALL = process.argv.includes('--all');
-const BASE = 'https://raw.githubusercontent.com/getwater-maker/Priming/main/';
+const BASE = 'https://raw.githubusercontent.com/getwater-maker/008_Priming_Longform/main/';
 const sha1 = (b) => crypto.createHash('sha1').update(b).digest('hex');
 const norm = (b) => { const o = []; for (let i = 0; i < b.length; i++) { if (b[i] === 13 && b[i + 1] === 10) continue; o.push(b[i]); } return Buffer.from(o); };
 const BIN = new Set(['.vbin', '.bin', '.mp3', '.wav', '.ttf', '.otf', '.ico', '.png', '.jpg', '.jpeg']);

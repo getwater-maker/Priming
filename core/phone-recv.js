@@ -42,7 +42,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 function pageHtml(token) {
   const base = '/r/' + token;
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Priming · 내 목소리 보내기</title>
+<title>프라이밍 롱폼 · 내 목소리 보내기</title>
 <style>
 :root{--bg:#faf6f0;--card:#fffdf9;--fg:#3a342e;--mut:#8a7f72;--line:#ece3d6;--acc:#19a8d6;--ok:#4f9a3f;--bad:#c0392b}
 @media (prefers-color-scheme:dark){:root{--bg:#1d1f20;--card:#27292b;--fg:#eceeee;--mut:#9aa0a0;--line:#3a3d3f;--acc:#2ec4f0;--ok:#5fbf72;--bad:#e07a7a}}
@@ -55,7 +55,7 @@ h1{font-size:18px;margin:0 0 12px}.card{background:var(--card);border:1px solid 
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:none}.bar>span{display:block;height:100%;width:0;background:var(--acc)}
 .tip{font-size:13px;color:var(--mut);line-height:1.5}ul{padding-left:18px;margin:6px 0}
 </style></head><body>
-<h1>🎙 Priming · 내 목소리 보내기</h1>
+<h1>🎙 프라이밍 롱폼 · 내 목소리 보내기</h1>
 <div class="card"><div class="lbl" id="lbl">PC 와 연결하는 중…</div><div class="txt" id="txt"></div></div>
 <label class="btn" id="b1">🎙 녹음해서 보내기<input id="f1" type="file" accept="audio/*" capture></label>
 <label class="btn sec" id="b2">📂 녹음 파일 고르기<input id="f2" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.flac,.amr,.3gp,.3ga,.mp4,.webm"></label>

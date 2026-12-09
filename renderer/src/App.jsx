@@ -748,7 +748,7 @@ export default function App() {
   const [owner, setOwner] = useState(true);
   // 🏠🛒 판별 기능(v1.0.26 · main core/edition) — 로이 전용 기능은 owner 가 아니라 이것으로 가른다 · 읽기 전엔 전부 열림(예전 owner 기본값 true 와 같다)
   const [features, setFeatures] = useState(null);
-  const [edition, setEdition] = useState(null);   // 🏠🛒 'studio' = 로이판(헤더 「Priming-Studio」) · 'member' = 판매판(「Priming」)
+  const [edition, setEdition] = useState(null);   // 🏠🛒 'studio' = 로이판(헤더 「프라이밍 롱폼」 + 작은 줄 「Studio v…」) · 'member' = 판매판(「프라이밍 롱폼」 · v1.0.74 전 Priming)
   const feat = (id) => (features ? !!features[id] : true);
   useEffect(() => { (async () => { try { const s = await api.licenseState(); setOwner(!s || !s.enforced || !!s.owner); setFeatures(s && s.features ? s.features : null); setEdition(s && s.edition ? s.edition : null); setPoints(s && s.points ? s.points : null); setLicKind(s ? { enforced: !!s.enforced, admin: !!s.admin, kie: s.kie == null ? null : s.kie, kieNoKey: !!s.kieNoKey } : null); } catch (_) {} })(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   // 🪙 회원 포인트(지급 · 남음) — 5분마다 다시 읽는다(v0.9.72). 서버가 값을 안 주는 회원(원장이 비어 있음)·서버가 아직 준비 전이어도
@@ -4633,9 +4633,9 @@ export default function App() {
     ytLoad();
   }
   async function ytUseDefault() {
-    if (!uiConfirm('내 프로젝트 파일 대신 Priming 기본 연결을 쓸까요?\n(내 프로젝트로 연결한 채널은 다시 연결해야 합니다)')) return;
+    if (!uiConfirm('내 프로젝트 파일 대신 프라이밍 롱폼 기본 연결을 쓸까요?\n(내 프로젝트로 연결한 채널은 다시 연결해야 합니다)')) return;
     const r = await api.ytUseDefaultClient();
-    setSettingsMsg(r && r.ok ? `↩ Priming 기본 연결로 돌아왔습니다${r.cleared ? ` — 기존 채널 연결 ${r.cleared}개는 다시 연결하세요.` : '.'}` : `❌ ${(r && r.error) || '실패'}`);
+    setSettingsMsg(r && r.ok ? `↩ 프라이밍 롱폼 기본 연결로 돌아왔습니다${r.cleared ? ` — 기존 채널 연결 ${r.cleared}개는 다시 연결하세요.` : '.'}` : `❌ ${(r && r.error) || '실패'}`);
     ytLoad();
   }
   // 🔗 c 없음 = ＋ 새 채널 추가 · c = 그 카드의 🔄 다시 연결(다른 채널을 고르면 main 이 저장하지 않는다 · v0.9.36)
@@ -7308,7 +7308,7 @@ export default function App() {
   const ribTemplate = (<span className="hgroup" data-testid="rib-template"><span className="glabel">템플릿</span>
     <button data-testid="rb-tpl-save" disabled={!loaded} title="효과 템플릿으로 저장 — 고른 클립의 그림 효과(확대·회전·배경색·필터·불투명도·자르기·전환·반전·채우기)와 소리 효과(볼륨·노이즈)를 이름 붙여 저장합니다" onClick={openTpl}><span className="rb-ic">💾</span> <span className="rb-t">템플릿 저장</span></button>
     <button data-testid="rb-tpl-apply" disabled={!loaded} title="효과 템플릿 불러오기 — 저장한 효과를 고른 클립에 한 번에 입힙니다(자리·순서·켄번스 구간은 그대로)" onClick={openTpl}><span className="rb-ic">📋</span> <span className="rb-t">템플릿 불러오기</span></button>
-    <span className="meta" style={{ alignSelf: 'center' }}>Vrew 의 .vrt 틀은 만들지 않았습니다 — Priming 의 효과 묶음을 저장합니다. 로고는 삽입 메뉴, 정보 카드는 대본의 표시 줄로 만듭니다</span>
+    <span className="meta" style={{ alignSelf: 'center' }}>Vrew 의 .vrt 틀은 만들지 않았습니다 — 프라이밍 롱폼의 효과 묶음을 저장합니다. 로고는 삽입 메뉴, 정보 카드는 대본의 표시 줄로 만듭니다</span>
   </span>);
   const ribCaption = () => (<>
     {splitBar}
@@ -7342,7 +7342,7 @@ export default function App() {
           예전엔 ①~④ 네 줄 + 로그가 한꺼번에 보여 헤더만 약 400px 이었다. 핸들러·버튼은 그대로 옮겼다. */}
       <header className={'vhead' + (acctPage ? ' acct-on' : '')}>
         <div className="menubar">
-            <h1 data-testid="app-title" style={{ cursor: 'pointer' }} title="누르면 www.primingwave.com 이 열립니다" onClick={() => api.openTubeSite()}>{api.isLab ? '🧪' : '🎬'} {edition === 'member' ? 'Priming' : <span className="ttl-studio">Priming-Studio{appVersion ? <span className="ver" title={`앱 버전 ${appVersion}`}>v{shortVer(appVersion)}</span> : null}</span>}{edition !== 'member' ? null : appVersion ? <span className="ver" title={`앱 버전 ${appVersion}`}>v{shortVer(appVersion)}</span> : null}</h1>
+            <h1 data-testid="app-title" style={{ cursor: 'pointer' }} title="누르면 www.primingwave.com 이 열립니다" onClick={() => api.openTubeSite()}>{api.isLab ? '🧪' : '🎬'} {edition === 'member' ? '프라이밍 롱폼' : <span className="ttl-studio">프라이밍 롱폼<span className="ver" title={appVersion ? `앱 버전 ${appVersion}` : undefined}>Studio{appVersion ? ` v${shortVer(appVersion)}` : ''}</span></span>}{edition !== 'member' ? null : appVersion ? <span className="ver" title={`앱 버전 ${appVersion}`}>v{shortVer(appVersion)}</span> : null}</h1>
             <button className={'ghost upd' + (upd.latest ? ' new' : '')} data-testid="app-update" disabled={upd.busy}
               title={upd.latest ? `새 버전 v${shortVer(upd.latest)} — 누르면 받아서 앱을 다시 시작합니다(작업 중이 아닐 때)` : '업데이트 확인 — 새 버전이 있으면 끄지 않고 바로 받아 다시 시작합니다(시작할 때 자동으로 받는 것은 그대로)'}
               onClick={runUpdate}>{upd.busy ? '⏳' : upd.latest ? `⬆ v${shortVer(upd.latest)} 업데이트` : '⟳'}</button>
@@ -9019,7 +9019,7 @@ export default function App() {
                   <span className="meta" style={{ flex: 1 }} data-testid="yt-source">{ytSt && ytSt.hasClient
                     ? (ytSt.clientSource === 'own'
                       ? <>✅ <b>내 구글 프로젝트</b>({ytSt.projectId || '?'}) 사용 중 — 업로드 한도는 내 프로젝트의 것입니다(앱 상한 없음).</>
-                      : <>✅ <b>Priming 기본 연결</b>이 들어 있습니다 — 파일을 가져올 필요 없습니다. 오늘 이 PC <b>{ytSt.uploadsToday || 0}/{ytSt.dailyCap || '?'}편</b>(구글 하루 한도를 모든 사용자가 나눠 씁니다).</>)
+                      : <>✅ <b>프라이밍 롱폼 기본 연결</b>이 들어 있습니다 — 파일을 가져올 필요 없습니다. 오늘 이 PC <b>{ytSt.uploadsToday || 0}/{ytSt.dailyCap || '?'}편</b>(구글 하루 한도를 모든 사용자가 나눠 씁니다).</>)
                     : <>이 앱에 연결 정보가 없습니다 — 아래 「고급」에서 내 구글 프로젝트 파일(client_secret_….json)을 가져오세요.</>}</span>
                   {ytSt && ytSt.clientSource === 'own'
                     ? <button className="ghost" style={{ flex: '0 0 auto' }} data-testid="yt-use-default" onClick={ytUseDefault}>↩ 기본으로</button>

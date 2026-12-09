@@ -141,7 +141,7 @@ function wavBuf(sec = 1) {
     ok(err && k === 1 && !err.serverStuck, '중단이면 408 기다림도 멈춘다');
     mode = 'localimg'; k = 0; notes = [];
     const r2 = await p.synthesize('가나다', { onGpuWait: (s) => notes.push(s) });
-    ok(r2 && k === 2 && notes.length === 1 && /다른 Priming/.test(notes[0]) && !/아내/.test(notes[0]), 'local-image 미룸 = 「이 PC 의 다른 Priming」 안내: ' + JSON.stringify(notes));
+    ok(r2 && k === 2 && notes.length === 1 && /다른 프라이밍 롱폼/.test(notes[0]) && !/아내/.test(notes[0]), 'local-image 미룸 = 「이 PC 의 다른 Priming」 안내: ' + JSON.stringify(notes));
     srv.close();
   }
 

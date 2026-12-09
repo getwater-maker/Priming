@@ -6,7 +6,7 @@ import Upsell from './Upsell.jsx';
 //   개발 실행·E2E(enforced=false)는 바로 통과. 토큰은 main 에만 있다 — 여기선 이메일·상태만 본다.
 const REASON = {
   bad_login: '이메일 또는 비밀번호가 맞지 않습니다.',
-  not_member: '이 계정에는 Priming 이용 기간이 없습니다. primingwave.com 에서 가입·입금 안내를 확인하세요.',
+  not_member: '이 계정에는 프라이밍 롱폼 이용 기간이 없습니다. primingwave.com 에서 가입·입금 안내를 확인하세요.',
   expired: '이용 기간이 끝났습니다. primingwave.com 에서 기간을 연장하세요.',
   device_limit: '이 계정은 이미 PC 2대에서 쓰고 있습니다. primingwave.com 「내 기기」에서 쓰지 않는 PC 를 해제한 뒤 다시 시도하세요.',
   offline: '인터넷에 연결할 수 없습니다(마지막 확인 뒤 7일이 지났습니다). 연결한 뒤 다시 시도하세요.',
@@ -90,7 +90,7 @@ export default function LicenseGate({ children }) {
     const t = setInterval(async () => { try { const s = await api.licenseRecheck({ quiet: true }); if (s && s.ok) setSt(s); else loadAppl(); } catch (_) {} }, POLL_MS());
     return () => clearInterval(t);
   }, [pending]);
-  if (!st) return <div className="licgate"><div className="liccard"><b>🎬 Priming</b><p className="licmsg">회원 확인 중…</p></div></div>;
+  if (!st) return <div className="licgate"><div className="liccard"><b>🎬 프라이밍 롱폼</b><p className="licmsg">회원 확인 중…</p></div></div>;
   if (st.ok) return children;
 
   async function go(fn) { setBusy(true); try { const s = await fn(); setSt(s); } catch (e) { setSt({ ...st, ok: false, reason: 'error' }); } finally { setBusy(false); } }
@@ -123,7 +123,7 @@ export default function LicenseGate({ children }) {
   return (
     <div className="licgate" data-testid="license-gate">
       <div className="liccard">
-        <h2>🎬 Priming {mode === 'signup' && !loggedIn ? '회원가입' : '로그인'}</h2>
+        <h2>🎬 프라이밍 롱폼 {mode === 'signup' && !loggedIn ? '회원가입' : '로그인'}</h2>
         {!loggedIn && (<>
           <button className="licgoogle" data-testid="license-google" disabled={busy || gBusy} onClick={google}>
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.1.8-4.6l-7.9-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>

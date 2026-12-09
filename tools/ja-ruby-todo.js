@@ -2,7 +2,7 @@
 /**
  * ja-ruby-todo.js — 일본어 대본(.md)에서 「상용한자표 밖인데 루비가 없는 한자」를 뽑는다 (2026-10-17 · v0.9.63)
  *
- *   node "D:\008_Priming\tools\ja-ruby-todo.js" "<대본.md>" [저장할.tsv]
+ *   node "D:\008_Priming_Longform\tools\ja-ruby-todo.js" "<대본.md>" [저장할.tsv]
  *
  * 앱이 TTS 시작 때 내는 경고(core/ja-ruby-check · `루비확인_목록.tsv`)와 **같은 함수**를 쓴다 — 대본을 쓰는 쪽(아도나이로이)이
  * 합성 전에 루비를 보충하려고 만든 입구. 파서도 앱 것(core/pipeline.parseScript)을 그대로 쓴다(루비 표식 해석이 같아야 한다).

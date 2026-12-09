@@ -25,12 +25,11 @@ const crypto = require('crypto');
 const { app, dialog } = require('electron');
 
 const OWNER = 'getwater-maker';
-// 저장소 이름은 2026-07-31 `Priming-Maker` → **`Priming`** 으로 변경됨(앱 이름과 통일).
-//   ⚠ 옛 이름 폴백은 **제거함(2026-07-31)** — 쓸모가 없어서다:
-//      · 구버전 코드가 남은 PC 는 URL 이 하드코딩돼 있어 이 목록을 아예 안 읽는다(GitHub 리다이렉트로 동작).
-//      · 신버전 코드는 'Priming' 이 성공하므로 폴백까지 갈 일이 없다.
-//      → 남겨두면 앱 시작마다 무의미한 404 요청만 1회 더 든다. 사용자도 2명(나·아내)뿐.
-const REPOS = ['Priming'];
+// 저장소 이름: 2026-07-31 `Priming-Maker` → `Priming` → **2026-12-09 `008_Priming_Longform`**(로이 — 레포 이름 = 로컬 폴더 이름 · v1.0.74).
+//   ⚠ 옛 이름 폴백은 두지 않는다 — 쓸모가 없어서다:
+//      · 옛 이름(`Priming`)을 가진 구버전 PC 는 GitHub 넘김(리다이렉트)으로 그대로 받는다 → ⛔ `Priming` 이름으로 새 저장소를 만들지 말 것(넘김이 끊긴다).
+//      · 신버전 코드는 새 이름이 성공하므로 폴백까지 갈 일이 없다(남겨 두면 앱 시작마다 헛 요청만 는다).
+const REPOS = ['008_Priming_Longform'];
 const BRANCH = 'main';
 const rawBase = (repo) => `https://raw.githubusercontent.com/${OWNER}/${repo}/${BRANCH}/`;
 

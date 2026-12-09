@@ -18,7 +18,7 @@ const btn = M.slice(M.indexOf("ipcMain.handle('app-update-apply'"));
 ok(btn.indexOf('process.env.PM_LAB') > 0 && btn.indexOf('process.env.PM_LAB') < btn.indexOf('LU.applyUpdates'), '⟳ 단추: Lab 판정이 applyUpdates 보다 먼저');
 const sync = M.slice(M.indexOf('setTimeout(() => {\n    (async () => {'));
 ok(sync.indexOf('process.env.PM_LAB') > 0 && sync.indexOf('process.env.PM_LAB') < sync.indexOf('syncRefAudioToServer'), '시작 동기화: Lab 판정이 참조음성 업로드보다 먼저');
-ok(/title: process\.env\.PM_LAB \? 'Priming Lab' : 'Priming'/.test(M), '창 제목 Lab 표시');
+ok(/title: process\.env\.PM_LAB \? 'Priming Lab' : \(ED\.EDITION === 'member' \? '프라이밍 롱폼' : '프라이밍 롱폼 Studio'\)/.test(M), '창 제목 Lab 표시(그 밖 = 프라이밍 롱폼 · v1.0.74)');
 ok(/isLab: !!\(.*process\.env\.PM_LAB\)/.test(P) && /api\.isLab \? '🧪' : '🎬'/.test(A), '헤더 Lab 아이콘(글자 폭 그대로 — 1366px 한 줄)');
 
 const S = R('lab-start.ps1');

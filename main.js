@@ -214,7 +214,7 @@ if (ED.EDITION !== 'studio') {
 {
   const orig = ipcMain.handle.bind(ipcMain);
   ipcMain.handle = (ch, fn) => orig(ch, (e, ...a) => {
-    if (!LIC_OPEN.has(ch) && !licOk()) throw new Error('로그인이 필요합니다 — Priming 회원으로 로그인하세요.');
+    if (!LIC_OPEN.has(ch) && !licOk()) throw new Error('로그인이 필요합니다 — 프라이밍 롱폼 회원으로 로그인하세요.');
     _mainLag.last = ch; _mainLag.at = Date.now();
     return fn(e, ...a);
   });
@@ -426,7 +426,7 @@ function bookDTO(parsed) {
 function createWindow() {
   win = new BrowserWindow({
     width: 1240, height: 860,
-    title: process.env.PM_LAB ? 'Priming Lab' : (ED.EDITION === 'member' ? 'Priming' : 'Priming-Studio'),   // 🏠 로이판 = Priming-Studio(판매판과 작업표시줄에서 구분 · 로이 2026-11-05)
+    title: process.env.PM_LAB ? 'Priming Lab' : (ED.EDITION === 'member' ? '프라이밍 롱폼' : '프라이밍 롱폼 Studio'),   // 🏠 로이판 = 「… Studio」(판매판과 작업표시줄에서 구분 · 로이 2026-11-05) · 프로그램 이름 「프라이밍 롱폼」(v1.0.74 · 로이 2026-12-09 · 옛 Priming)
     icon: path.join(__dirname, 'assets', 'icon.ico'),
     backgroundColor: '#faf6f0',
     webPreferences: {
@@ -436,8 +436,8 @@ function createWindow() {
     },
   });
   win.setMenuBarVisibility(false);
-  // 🧪 Lab — 페이지 <title>(「Priming」)이 창 제목을 덮지 않게(작업표시줄에서 원본과 구분)
-  // 🏠 로이판도 같은 까닭으로 막는다 — 창 제목 「Priming-Studio」 유지(판매판은 페이지 제목 「Priming」 그대로)
+  // 🧪 Lab — 페이지 <title>(「프라이밍 롱폼」)이 창 제목을 덮지 않게(작업표시줄에서 원본과 구분)
+  // 🏠 로이판도 같은 까닭으로 막는다 — 창 제목 「프라이밍 롱폼 Studio」 유지(판매판은 페이지 제목 「프라이밍 롱폼」 그대로)
   if (process.env.PM_LAB || ED.EDITION !== 'member') win.on('page-title-updated', (e) => e.preventDefault());
   // 화면 내 검색(Ctrl+F) — Electron 내장 find-in-page. 렌더된 텍스트를 찾아 강조·이동. 모든 모드 공통.
   win.webContents.on('found-in-page', (_e, r) => {
@@ -8066,7 +8066,7 @@ ipcMain.handle('save-project', async () => {
   return { file };
 });
 ipcMain.handle('load-project', async () => {
-  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], defaultPath: savesDir(), filters: [{ name: 'Priming 작업', extensions: ['smproj.json', 'json'] }] });
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], defaultPath: savesDir(), filters: [{ name: '프라이밍 롱폼 작업', extensions: ['smproj.json', 'json'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const snap = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
   if (snap.mode && snap.mode !== 'longform' && snap.mode !== 'book') {
@@ -9791,7 +9791,7 @@ ipcMain.handle('clear-saves', () => {
   return { ok: true, count: n, dir };
 });
 ipcMain.handle('load-queue', async () => {
-  const opt = { properties: ['openFile'], defaultPath: savesDir(), filters: [{ name: 'Priming 큐', extensions: ['pmqueue.json', 'json'] }] };
+  const opt = { properties: ['openFile'], defaultPath: savesDir(), filters: [{ name: '프라이밍 롱폼 큐', extensions: ['pmqueue.json', 'json'] }] };
   const r = await dialog.showOpenDialog(win, opt);
   if (r.canceled || !r.filePaths[0]) return { ok: false, reason: 'cancel', queue: queueDTO(), dto: S.parsed ? P.toDTO(S.parsed) : null, mode: S.mode };
   let ws;

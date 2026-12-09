@@ -1,4 +1,4 @@
-# Priming — 규칙과 지도
+# 프라이밍 롱폼(Priming) — 규칙과 지도
 
 > ## ✅ Vrew 동일화 이식됨 (v1.0.0 · 2026-10-25 로이 승인) — Lab(Lab 폴더)에서 검증한 기능이 이 저장소에 들어왔다. 설계·차이표·경위 = [`docs/VrewLab/`](docs/VrewLab/). 화면은 **라이트가 기본**(도움말 탭 「테마」로 다크·보라) · 아래 규칙 줄들은 모듈 규칙이므로 그대로 유지한다.
 > - 🕘 **세대 백업·되살리기 = `core/gen-backup` 한 곳**(작업본 저장 `writeSnapshotSync` 뒤 · 대본 열 때 · 위치 `workspaceDir()/history`) · 🩹 비정상 종료 = `core/session-lock`(안내만 — 빈 화면 시작 불변) · `test:backup`.
@@ -61,11 +61,11 @@
 ## 2. 실행 · 발행 · 버전
 
 - 실행: `npm start`(= vite build + electron). 엔트리 `bootstrap.js` → `light-updater.applyUpdates()` → `main.js`.
-- **발행 = 수정 → 테스트 → `npm run update:publish`(vite build + 매니페스트) → git add(소스·테스트·`renderer/dist`·`update-manifest.json`·package.json·CLAUDE.md·작업노트) → commit → push.** 각 PC 는 앱 재시작 때 바뀐 파일만 받는다(asar 비활성, raw.githubusercontent, 저장소 `getwater-maker/Priming`, CDN 캐시 ~5분).
+- **발행 = 수정 → 테스트 → `npm run update:publish`(vite build + 매니페스트) → git add(소스·테스트·`renderer/dist`·`update-manifest.json`·package.json·CLAUDE.md·작업노트) → commit → push.** 각 PC 는 앱 재시작 때 바뀐 파일만 받는다(asar 비활성, raw.githubusercontent, 저장소 `getwater-maker/008_Priming_Longform`, CDN 캐시 ~5분).
   - 🔴 **빌드가 커밋보다 먼저** — `renderer/dist` 와 매니페스트가 함께 올라가야 다른 PC 가 받는다.
-  - 🏠🛒 **판이 둘이다 — 코드는 하나, 저장소·폴더는 둘(v1.0.38 · 로이 2026-11-05 「분리 + 한 방향 복사」 · [`docs/판나누기-설계.md`](docs/판나누기-설계.md))**: 로이판 = 이 폴더·`getwater-maker/Priming`(관리자 · 커밋마다) / 판매판 = `D:\Priming-Member`·비공개 `getwater-maker/Priming-Member`(회원 · **롱폼만** · 로이가 「판매판 올려」 한 때만 `release:member -- --confirm [--installer]` 가 `scripts/export-member.js` 로 **한 방향 복사** → 그 폴더 시험 → 판매판 저장소 커밋·태그·푸시) — ⛔ **코드는 로이판에서만 고친다**(판매판 폴더는 복사 때 덮인다 · 그 폴더 CLAUDE.md 원본 = `docs/판매판-폴더-CLAUDE.md`) · 고르는 기준은 `core/edition` 의 `FEATURES`·`gen-manifest --edition member` 한 곳(⛔ 두 벌) · 업데이트 Worker 는 앱이 보낸 판(edition)으로 저장소를 고른다(`docs/요청서_wise-priming-판별업데이트.md` 덧붙임 2).
+  - 🏠🛒 **판이 둘이다 — 코드는 하나, 저장소·폴더는 둘(v1.0.38 · 로이 2026-11-05 「분리 + 한 방향 복사」 · [`docs/판나누기-설계.md`](docs/판나누기-설계.md))**: 로이판 = 이 폴더·`getwater-maker/008_Priming_Longform`(관리자 · 커밋마다 · v1.0.74 전 `Priming`) / 판매판 = `D:\Priming-Member`·비공개 `getwater-maker/Priming-Member`(회원 · **롱폼만** · 로이가 「판매판 올려」 한 때만 `release:member -- --confirm [--installer]` 가 `scripts/export-member.js` 로 **한 방향 복사** → 그 폴더 시험 → 판매판 저장소 커밋·태그·푸시) — ⛔ **코드는 로이판에서만 고친다**(판매판 폴더는 복사 때 덮인다 · 그 폴더 CLAUDE.md 원본 = `docs/판매판-폴더-CLAUDE.md`) · 고르는 기준은 `core/edition` 의 `FEATURES`·`gen-manifest --edition member` 한 곳(⛔ 두 벌) · 업데이트 Worker 는 앱이 보낸 판(edition)으로 저장소를 고른다(`docs/요청서_wise-priming-판별업데이트.md` 덧붙임 2).
     - 🔑 로이 전용 기능 판정 = main `feat('…')`·화면 `feat('…')`(licPublic `features`) — ⛔ `isOwner()`/`owner` 를 기능 판정에 새로 쓰지 않는다(관리자 **계정** 판정 — 충전·관리자 페이지·판매자 설정 칸만) · 빠질 모듈은 맨 위에서 `require` 하지 말고 `ED.optional(id, …)`·함수 안 · 로이 PC 경로·관리자 결제 주소는 `core/studio-env` 에만 · 판매판 매니페스트 = `gen-manifest --edition member --out …`(판매판 저장소의 `update-manifest.json` · ⛔ 로이판 저장소에 판매판 매니페스트를 새로 쓰지 않는다) · 업데이트 주소의 판(edition)은 `core/license` 주소 만들기 한 곳이 매니페스트·파일 **둘 다**에 싣는다 · `test:edition`(금지 파일·금지 문자열·한 방향 복사 · `--dir D:\Priming-Member` = 그 폴더 검사·켜기 + 롱폼 무음 만들기).
-    - 🏠 로이 PC 의 판매판 = `npm run dist:member:preview`(「Priming 판매판」 · 따로 설치 · edition.json `dataHome` → bootstrap 이 `os.homedir()` 를 `홈\PrimingMember` 로 = 설정·채널·로그인 따로 · v1.0.27) — ⛔ 앱 데이터 경로는 `os.homedir()` 로만 만든다(환경 변수·`app.getPath('home')` 로 만들면 미리보기가 로이판 데이터를 건드린다) · 판매판 설치본은 판매판 매니페스트만 적용(`not_member_manifest`).
+    - 🏠 로이 PC 의 판매판 = `npm run dist:member:preview`(「프라이밍 롱폼 판매판」 · 따로 설치 · edition.json `dataHome` → bootstrap 이 `os.homedir()` 를 `홈\PrimingMember` 로 = 설정·채널·로그인 따로 · v1.0.27) — ⛔ 앱 데이터 경로는 `os.homedir()` 로만 만든다(환경 변수·`app.getPath('home')` 로 만들면 미리보기가 로이판 데이터를 건드린다) · 판매판 설치본은 판매판 매니페스트만 적용(`not_member_manifest`).
     - 🛡 **받은 매니페스트를 적용할지는 `light-updater.editionGate` 한 곳**(v1.0.35 · `manifest.edition` → 머리 `X-Priming-Edition`) — 판매판은 로그인 전에도 토큰 없이 Worker 에 묻고(`license.anonUpdateSource`) · 로이판은 토큰이 없으면 Worker 를 묻지 않는다 · ⛔ 토큰 없이 온 판매판을 로이판에 적용하지 않는다(토큰으로 물어 서버가 회원이라 한 때만 전환 — 옛 회원 설치본의 길).
   - 🔴 **`package.json` dependencies 가 바뀌면 라이트 업데이트가 막힌다**(매니페스트 `deps` 해시) → 설치본 재배포(`npm run dist`) 필요. ⛔ **npm 의존성을 쉽게 늘리지 않는다**(아내 PC 재설치가 따라온다). 형태소 분석기 등도 같은 이유로 안 쓴다.
   - 🔴 **버전은 앞으로만** — 고치기 전에 `package.json` 을 먼저 읽는다(다른 세션이 낡은 값으로 0.3.25→0.2.99 역행시킨 사고). `gen-manifest` 가 역행을 막는다(`ALLOW_VERSION_DOWNGRADE=1` 로만 우회).
@@ -104,7 +104,8 @@
 - `~/.shots-maker/` 앱 상태(logs · tts-cache · electron userData · anti-detect) · `~/.priming-maker/` 설정(projects/*.smproj.json = **작업본, ⛔ 지우지 말 것** · comfy-*-config · *-accounts · image-rotation · youtube-auth · workspace.json) · `~/.flow-app/` TTS 채널·참조음성·스타일(`tts-presets.json`·`styles.json`·`channel-styles.json`).
 - 📁 **「대본 PDF」·「URL 받기」 폴더는 모든 채널 공통**(⚙ 설정 → 📁 폴더 · `~/.priming-maker/app-folders.json` · main `appFolder(kind)` 한 곳 · v0.9.16) — ⛔ 채널 `outReader`·`downloadFolder` 를 다시 읽지 않는다. 🖼 같은 곳의 「썸네일」 폴더(`thumbs` · 비우면 안 본다 · 로이 PC 값 `D:\009_아도나이로이\99_썸네일`)를 로그 상자 🖼 탭이 `core/thumb-find` 로 읽기만 한다(v0.9.24 · `test:thumbs`).
 - 작업본(.smproj) 키 = **대본 파일명**(경로 아님). 대본을 옮겨도 이름이 같으면 이어받는다.
-- 📁 **로이판 폴더 = `D:\008_Priming`**(v1.0.72 · 로이 2026-12-07 · 옛 `D:\Priming` 은 숨김 정션 — 채널사업부·출판·프라이밍클립이 경로를 고친 뒤 걷는다 · 요청서 `D:\009_아도나이로이\_본사\기록\인계\`) — ⛔ 코드에 이 폴더의 절대 경로를 새로 쓰지 않는다(`__dirname` 기준) · 설치본이 고정 경로로 찾는 곳은 `core/qwen-design.resolveDir` 하나.
+- 📁 **로이판 폴더 = `D:\008_Priming_Longform`**(v1.0.74 · 로이 2026-12-09 · 옛 `D:\008_Priming`(v1.0.72~73)·`D:\Priming` 은 둘 다 새 폴더를 가리키는 숨김 정션 — 다른 회사가 경로를 고친 뒤 걷는다 · 요청서 `D:\009_아도나이로이\_본사\기록\인계\`) — ⛔ 코드에 이 폴더의 절대 경로를 새로 쓰지 않는다(`__dirname` 기준) · 설치본이 고정 경로로 찾는 곳은 `core/qwen-design.resolveDir` 하나(새 이름 → 옛 이름 순).
+- 🏷 **프로그램 이름 = 「프라이밍 롱폼」(v1.0.74 · 로이 2026-12-09 · 옛 「Priming」)** — productName·창 제목(로이판 「프라이밍 롱폼 Studio」)·헤더·페이지 제목·설치 exe(`프라이밍 롱폼.exe`)·바로가기·판매판 미리보기(「프라이밍 롱폼 판매판」)만 · 설치 파일 이름은 ASCII(`PrimingLongform-Studio-Setup-<ver>.exe`) — ⛔ package.json `name`(priming)·`appId`·설치 폴더(`Programs\priming`·`priming-member-preview`)·데이터 폴더(`~/.priming-maker` 등)·코드 식별자는 바꾸지 않는다(작업본·설정·업데이트가 끊긴다) · 📦 **저장소 = `getwater-maker/008_Priming_Longform`(로이 2026-12-09 — 레포 이름 = 폴더 이름 · 옛 `Priming`) · ⛔ 이 이름에서 다시 바꾸지 않는다 · ⛔ 옛 이름 `Priming` 으로 새 저장소를 만들지 않는다**(옛 판 PC 는 GitHub 넘김으로 업데이트를 받는다 — 같은 이름 저장소가 생기면 넘김이 끊긴다 · 업데이터 `light-updater` `REPOS`·`build.publish`·`verify-published` 가 새 이름) · userData 는 bootstrap 이 명시해 productName 과 무관 · ⛔ exe 이름으로 우리 프로그램을 찾지 말 것(트레이는 설치 폴더 이름·`IsPrimingDev` 로 가린다).
 - ⛔ **시작은 빈 화면**(로이 2026-06-22 — 큐 자동 복원 안 함). 지난 큐는 `workspace.last.json`(대본이 있을 때만 씀 · 빈 큐로 덮지 않음) → 큐 자리 「♻ 지난 큐 다시 열기」. 🔀 **헤더 채널을 바꿔도 작업 순서(롱폼 큐)를 비우지 않는다 — 채널이 섞인 큐**(v0.9.42 · 로이 2026-10-16 · 옛 v0.7.37 「비운다」 폐기): 그 뒤에 여는 대본이 새 채널로 들어가고, 헤더가 다른 채널일 때는 `set-queue-settings` 가 그 값을 다른 채널 대본에 쓰지 않는다 · `test:chqueue`.
 - 🛡 **E2E(`PM_UI_SMOKE=1`)의 큐 파일(workspace·last·saves)은 `%TEMP%\priming-smoke-workspace` 로 간다**(`workspaceDir()` · v0.6.59 — 새 E2E 는 반드시 `PM_UI_SMOKE` 를 켤 것). 🧪 **E2E 의 Electron 저장 공간(userData·localStorage)은 `%TEMP%priming-smoke-electron`**(bootstrap.js · v0.6.81) → **로이 앱을 켜 둔 채로 E2E 를 돌릴 수 있다**. ⚠ `~/.flow-app`(채널 목록 등)·`~/.priming-maker` 설정 파일은 여전히 같이 쓴다 — 임시 채널(`__…`)·임시 출력폴더를 쓰고 지운다.
 
@@ -356,7 +357,7 @@
 - 🖼 그룹 그림 범위 선은 문장 단위(➕ 삽입만 클립 단위).
 - 로컬 이미지 주력 = **Krea2 + 인물 카드 글 반복 유지 · Qwen-Image-2.1 은 도입 안 함**(2026-10-07 — 속도 Krea2 약 17초 대 Qwen 52초·참조 90초 · 인물 시트 참조는 klein 때처럼 옷·시선이 샌다 · 작업노트 2026-10).
 - 🖼 **Qwen-Image 2.1 은 쓴다**(로이 2026-10-14) — 근거: Qwen 공식 `@QwenDevs` 글(2026-09-21, `x.com/QwenDevs/status/2101917379785838660`) 「Outputs are not part of the licensed Materials. Users retain the rights to images…」= 산출물 권리는 사용자 몫 · 상업 라이선스 메일(2026-10-10)은 답이 없어도 진행 · 라이선스 원문이 바뀌면 다시 본다(위 「도입 안 함」은 2026-10-07 속도·품질 판단이고 라이선스 사유가 아니다).
-- 프로그램(Priming) ↔ 콘텐츠(아도나이로이) 역할 분리(2026-09-26) — 콘텐츠·채널 기획은 아도나이로이 세션, 코드는 이 저장소 세션.
+- 프로그램(프라이밍 롱폼) ↔ 콘텐츠(아도나이로이) 역할 분리(2026-09-26) — 콘텐츠·채널 기획은 아도나이로이 세션, 코드는 이 저장소 세션.
 
 ## 11. 진행 중 · 실물 미검증
 

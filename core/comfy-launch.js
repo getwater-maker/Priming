@@ -258,7 +258,7 @@ async function stopLocalComfy(opts = {}) {
   let info = null; try { info = JSON.parse(f.out.trim() || 'null'); } catch (_) {}
   if (f.out.trim() === 'none') return { ok: true, skipped: 'not-running' };
   const target = pickKillTarget(info);
-  if (!target) { log('  ⚠ ComfyUI 서버를 끄지 않았습니다 — 포트를 연 프로그램이 Priming 런처가 아닙니다'); return { ok: false, skipped: 'not-ours' }; }
+  if (!target) { log('  ⚠ ComfyUI 서버를 끄지 않았습니다 — 포트를 연 프로그램이 프라이밍 롱폼 런처가 아닙니다'); return { ok: false, skipped: 'not-ours' }; }
   const k = await _run(execFileFn, 'taskkill.exe', ['/PID', String(target), '/T', '/F']);
   if (k.err) { log(`  ⚠ ComfyUI 서버 끄기 실패 — ${k.err.message || k.err}`); return { ok: false, message: String(k.err.message || k.err) }; }
   const t0 = Date.now();
