@@ -274,6 +274,10 @@ const rows3 = T.parseImageTsv([HEADER,
     ok(/ipcMain\.handle\('remotion-run-videos'/.test(MAIN) && /for \(const it of withVid\)/.test(MAIN), '영상 IPC + 전체 만들기 세 번째 패스');
     const RV = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'src', 'RemotionView.jsx'), 'utf8');
     ok(/rm-img-tool/.test(RV) && /rm-vid-tool/.test(RV) && /remotionRunImages\(\{ presetName, imgTool: imgToolVal \}\)/.test(RV), '화면: 그림·영상 도구 선택이 실행에 실린다');
+    ok(/pm\.remotion\.imgToolDefault/.test(RV) && /rm-img-default/.test(RV) && /krea2ImgTool/.test(RV), '화면: 그림 도구 기본값 = 저장한 값 → Krea2 int4 Turbo → 활성 워크플로, 「⭐ 기본으로」로 저장');
+    ok(!/_lsGet\('pm\.remotion\.imgTool'\)/.test(RV), '옛 그림 도구 선택 키는 읽지 않는다(새 기본값을 가리지 않게)');
+    const APP = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'src', 'App.jsx'), 'utf8');
+    ok(/krea2ImgTool=\{[^}]*image_krea2_int4_turbo/.test(APP), 'App: Krea2 int4 Turbo(로컬) 워크플로를 찾아 리모션에 넘긴다');
   }
   console.log('[7] 소스 위생');
   const SRC = fs.readFileSync(path.join(__dirname, '..', 'core', 'tsv-images.js'), 'utf8');

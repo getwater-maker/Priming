@@ -7494,6 +7494,7 @@ export default function App() {
           {isRx ? (
             <RemotionView presetName={presetName} presetRev={presetRev} setStatus={setStatus} logline={logline}
               defaultImgTool={comfyCfg && comfyCfg.workflowPath ? mkComfyVal(!!comfyCfg.cloud, comfyCfg.workflowPath) : ''}
+              krea2ImgTool={(() => { const w = comfyWorkflows(comfyCfg).find((x) => /image_krea2_int4_turbo\.json$/i.test(String(x.path || ''))); return w ? mkComfyVal(false, w.path) : ''; })()}
               imgToolOptions={<><ComfyEngineOptions cfg={comfyCfg} kind="image" /><option value="gemini">🍌 나노바나나 2.1 (유료 · 장당 약 $0.03)</option></>}
               vidToolOptions={<ComfyEngineOptions cfg={cvidCfg} kind="video" />} lectureOn={feat('lecture')} />
           ) : isBk ? (

@@ -23,7 +23,7 @@ function fmtLeft(sec) {
 const _lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const _lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
-export default function RemotionView({ presetName, presetRev, setStatus, logline, imgToolOptions, vidToolOptions, defaultImgTool, lectureOn }) {
+export default function RemotionView({ presetName, presetRev, setStatus, logline, imgToolOptions, vidToolOptions, defaultImgTool, krea2ImgTool, lectureOn }) {
   // 🎬 **강 여러 개**를 큐로 다룬다 — 음성 TSV 하나 = 강 하나, 같은 번호의 그림목록이 자동으로 붙는다.
   //   { items:[{id,num,ttsName,imgName,ttsCount,imgCount,…}], activeId, active:{name,rows,errors,img} }
   const [queue, setQueue] = useState(null);
@@ -55,11 +55,18 @@ export default function RemotionView({ presetName, presetRev, setStatus, logline
   const [allBusy, setAllBusy] = useState(false);
   // 🧰 그림·영상 도구 — 롱폼 헤더와 따로(v0.7.86). 값 = 'gemini' | 'comfy::<local|cloud>::<워크플로>' | 영상 'none'
   //   그림 기본값 = 지금 설정의 활성 ComfyUI 워크플로(예전 동작과 같다).
-  const [imgTool, setImgToolS] = useState(() => _lsGet('pm.remotion.imgTool'));
+  //   🔑 그림 도구 기본값(v1.0.80 · 로이 2026-12-11) = 「⭐ 기본으로」 로 저장한 값(`pm.remotion.imgToolDefault`) → 없으면 **Krea2 int4 Turbo(로컬)** → 없으면 설정의 활성 워크플로.
+  //   드롭다운에서 고른 값은 이번 실행에만 쓴다(저장하지 않는다) — 다음에 열면 기본값으로 돌아온다. ⛔ 옛 키 `pm.remotion.imgTool` 은 더 읽지 않는다(옛 선택이 새 기본값을 가리지 않게).
+  const [imgTool, setImgToolS] = useState('');
+  const [savedImgDefault, setSavedImgDefaultS] = useState(() => _lsGet('pm.remotion.imgToolDefault'));
   const [vidTool, setVidToolS] = useState(() => _lsGet('pm.remotion.vidTool') || 'none');
-  const setImgTool = (v) => { setImgToolS(v); _lsSet('pm.remotion.imgTool', v); };
+  const setImgTool = (v) => setImgToolS(v);
   const setVidTool = (v) => { setVidToolS(v); _lsSet('pm.remotion.vidTool', v); };
-  const imgToolVal = imgTool || defaultImgTool || '';
+  const builtinImgDefault = krea2ImgTool || defaultImgTool || '';
+  const imgDefaultVal = savedImgDefault || builtinImgDefault;
+  const imgToolVal = imgTool || imgDefaultVal;
+  const saveImgDefault = () => { _lsSet('pm.remotion.imgToolDefault', imgToolVal); setSavedImgDefaultS(imgToolVal); setImgToolS(''); };
+  const resetImgDefault = () => { try { localStorage.removeItem('pm.remotion.imgToolDefault'); } catch {} setSavedImgDefaultS(''); setImgToolS(''); };
   const [vidBusy, setVidBusy] = useState(false);
   const queueRef = useRef([]);      // 이어 듣기 대기열
 
@@ -330,6 +337,14 @@ export default function RemotionView({ presetName, presetRev, setStatus, logline
           <select data-testid="rm-img-tool" value={imgToolVal} disabled={imgBusy || allBusy} onChange={(e) => setImgTool(e.target.value)}>
             {imgToolOptions}
           </select>
+          <button className="ghost" data-testid="rm-img-default" disabled={imgBusy || allBusy || !imgToolVal || imgToolVal === imgDefaultVal}
+            title="지금 고른 그림 도구를 리모션의 기본값으로 저장합니다 — 다음에 열 때부터 이 도구가 먼저 골라져 있습니다."
+            onClick={saveImgDefault}>⭐ 기본으로</button>
+          {savedImgDefault ? (
+            <button className="ghost" data-testid="rm-img-default-reset" disabled={imgBusy || allBusy}
+              title="저장한 기본값을 지우고 처음 기본값(Krea2 int4 Turbo 로컬)으로 되돌립니다."
+              onClick={resetImgDefault}>↺</button>
+          ) : null}
         </label>
         <label className="meta" style={{ display: 'flex', alignItems: 'center', gap: 4 }}
           title="그림 TSV 6번 칸(영상 지시문)이 있는 장면만 그 그림을 움직이는 영상(같은 이름 .mp4)으로 만듭니다. 「없음」이면 영상을 만들지 않습니다.">
